@@ -1,34 +1,103 @@
 reference: flood-risk-assessment
 local-authority: NDE
 required-if:
-  any:
-  - site:
+  all:
+  - application-type:
       in:
-      - flood-risk-zone
-      description: The development is within, in whole or in part, flood zone 2 and/or flood zone 3.
-  - condition:
-      field: site-area-residential
-      operator: '>='
-      value: 1
-      description: The site is 1 hectare or more (in any flood zone).
-  - condition:
-      field: site-area-non-residential
-      operator: '>='
-      value: 1
-      description: The site is 1 hectare or more (in any flood zone).
-  - site:
-      in:
-      - critical-drainage-area
-      description: The development is within a critical drainage area.
-source-url: https://www.northdevon.gov.uk/media/382034/local-list-november-2022.pdf
-source-text: 'checklist 12) Flood Risk Assessment When is this required? All planning applications for:
-  • • • development within, in whole or in part of flood zone 2 and/or flood zone 3; development on sites
-  with an area of 1 hectare or more (in flood zones 1, 2 or 3); and development within critical drainage
-  areas.'
-confidence: low
-notes: The workbook guessed the application type ('INFERRED'), so no type is given. The workbook's excerpt
-  looks garbled; re-read the council's list. 'All planning applications for' these cases, so it applies
-  beyond Full planning (audit wrong_app_type). The audit couldn't read this council's list, so its contents
-  weren't checked.
+      - hh
+      - full
+      - outline
+      - reserved-matters
+      - cho-agri-to-dwh
+      - cho-commercial-to-dwh
+      - cho-commercial-to-mixed
+      - cho-sui-to-dwh
+      - cho-agri-to-flexcom
+      - cho-agri-to-school
+      - cho-comm-to-school
+      - cho-amusements-to-dwh
+  - any:
+    - site:
+        in:
+        - flood-risk-zone
+        description: In flood zone 2 or 3.
+    - condition:
+        field: site-area-residential
+        operator: '>='
+        value: 1
+        description: Site area of 1 hectare or more (in flood zones 1, 2 or 3).
+    - condition:
+        field: site-area-non-residential
+        operator: '>='
+        value: 1
+        description: Site area of 1 hectare or more (in flood zones 1, 2 or 3).
+    - site:
+        in:
+        - critical-drainage-area
+        description: In a Critical Drainage Area.
+source-url: https://www.northdevon.gov.uk/sites/default/files/2024-10/local-list-november-2022.pdf
+policy: 'North Devon and Torridge Local Plan 2011-2031: ST03, DM04; NPPF paragraphs 159-162'
+source-text: 'All planning applications for: ... development within, in whole or in part of flood zone
+  2 and/or flood zone 3; ... development on sites with an area of 1 hectare or more (in flood zones 1,
+  2 or 3); and ... development within critical drainage areas. ... For residential and non-residential
+  development of less than 250 square metres in flood risk zones 2 and 3, a simple flood risk assessment,
+  which includes a plan showing finished floor levels and estimated flood levels, will be required. ...
+  Applications for new development in flood zones 2 and 3 should additionally include a sequential test
+  statement (other than for minor extensions)'
+must-include:
+- item: Simple FRA with a plan showing finished floor levels and estimated flood levels
+  level: must
+  required-if:
+    all:
+    - site:
+        in:
+        - flood-risk-zone
+        description: In flood zone 2 or 3.
+    - condition:
+        field: floorspace
+        operator: <
+        value: 250
+        description: Development of less than 250 square metres.
+- item: Risks of all forms of flooding to and from the development and how they will be managed, taking
+    climate change into account
+  level: should
+- item: 'Zone 1: existing flood risk from localised sources, impact on run-off rates and design measures
+    to mitigate run-off'
+  level: should
+- item: 'Zone 2: existing flood risk from all sources, potential impact on flood risk (high level) and
+    design measures with their impact (floor levels, ground levels, evacuation routes, SuDS)'
+  level: should
+- item: 'Zone 3: existing flood risk from all sources (flood depth, flow routes, velocity, defence failure),
+    impact including off site/downstream, and design measures with their impact (floor levels, ground
+    levels, evacuation routes, SuDS)'
+  level: should
+- item: 'Sequential test statement: area of search, map of other sites considered at lower flood risk,
+    and why they are not reasonably available (not for minor extensions)'
+  level: should
+  required-if:
+    all:
+    - site:
+        in:
+        - flood-risk-zone
+        description: In flood zone 2 or 3.
+    - condition:
+        field: new-build
+        value: true
+        description: New development other than a minor extension.
+- item: 'Exception test: wider sustainability benefits outweigh flood risk, and the development will be
+    safe for its lifetime without increasing flood risk elsewhere'
+  level: must
+  required-if:
+    all:
+    - site:
+        in:
+        - flood-risk-zone
+        description: In flood zone 2 or 3.
+    - discretionary
+confidence: high
+notes: 'From the joint North Devon/Torridge validation checklist (1 November 2022), item 12, page 25-26.
+  Matrix (page 2): sometimes required for householder, full, outline, reserved matters, major applications
+  and prior approval change of use. The sequential and exception test evidence is recorded here as content
+  (the list puts it under this item).'
 review-status: unverified
 field-status: {}
