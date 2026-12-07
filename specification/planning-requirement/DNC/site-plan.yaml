@@ -1,28 +1,187 @@
 reference: site-plan
 local-authority: DNC
 required-if:
-  application-type:
-    in:
-    - hh
-    - full
-    - advertising
-source-url: https://dmbcwebstolive01.blob.core.windows.net/media/Default/Planning/Documents/DM%20Planning/Planning%20Application%20Information%20Requirements%20and%20Validation%20Checklist%20-%20Reviewed%20August%202023.pdf
-source-text: 'Householder: submitted block/site plans rather than a separate plan Article 7(1)(c)(ii)
-  of the Town and Country Planning (Development Management Procedure (England) (Order) 2015; being “any
-  other plans, drawings and information necessary to describe the development which is the subject of
-  the application.” Requirement When Required.
-
-
-  Full planning: Planning Applications Site Plan You must submit a site plan at a scale of 1:500 or 1:200
-  with a full planning application for development involving new buildings or extensions, or engineering
-  works. (In some cases, a different scale of site plan e.g. 1:100 may be appropriate) The plan must show
-  accurately: The direction of North.
-
-
-  Advertisement consent: and proposed block plans at a scale of either 1:200 or 1:500 scale showing the
-  position of the proposed adverts in relation to all relevant features e.g.: the CDC Local Plan Policy
-  49 highway/footpath/street furniture etc.'
-confidence: low
-notes: The audit couldn't read this council's list, so its contents weren't checked.
+  any:
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - reserved-matters
+    - any:
+      - condition:
+          field: floorspace
+          operator: '>'
+          value: 0
+          description: The proposal creates new floorspace.
+      - condition:
+          field: engineering-operations
+          value: true
+          description: The proposal involves engineering operations.
+      - condition:
+          field: involves-change-of-use
+          value: true
+          description: The proposal is a material change of use of land.
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - reserved-matters
+    - all:
+      - ref: major-development
+      - condition:
+          field: dwelling-count
+          operator: '>='
+          value: 1
+          description: Major residential development (new dwellings).
+  - all:
+    - application-type:
+        in:
+        - hh
+    - any:
+      - condition:
+          field: footprint-increase
+          value: true
+          description: The proposal creates new built footprint.
+      - condition:
+          field: engineering-operations
+          value: true
+          description: The proposal involves engineering operations.
+      - condition:
+          field: involves-change-of-use
+          value: true
+          description: The proposal is a material change of use of land.
+  - all:
+    - application-type:
+        in:
+        - ldc-prospective-use
+    - any:
+      - any:
+        - condition:
+            field: residential-extension
+            value: true
+            description: The proposal is an extension or porch.
+        - condition:
+            field: outbuilding
+            value: true
+            description: The proposal is an outbuilding.
+      - condition:
+          field: new-boundary-treatment
+          value: true
+          description: New walls, fences or other means of enclosure.
+      - condition:
+          field: hard-surfacing
+          value: true
+          description: Creation of new areas of hardstanding.
+      - condition:
+          field: new-vehicle-access
+          value: true
+          description: Creation of new vehicular accesses.
+  - application-type:
+      in:
+      - advertising
+      - lbc
+source-url: https://www.doncaster.gov.uk/Documents/DocumentView/Stream/Media/Default/Planning/Documents/DM%20Planning/Local%20Validation%20Requirements%20Final.pdf
+policy: CDC Policy 45 (M4 site plan)
+source-text: Existing and proposed site/block plan at a scale of either 1:200 or 1:500 ... Proposals involving
+  the creation of new floorspace, engineering operations or material changes of use of land. ... Position
+  of the proposed development relative to the site boundaries and other existing buildings and landscape
+  features on the site. ... M4 Dimensioned Site Plan at a scale of 1:500 ... The site plan should identify
+  which plots are being proposed as M4(2) and M4(3) dwellings.
+must-include:
+- item: Scale of 1:200 or 1:500 (M4 dimensioned site plan for major residential schemes at 1:500)
+  level: must
+- item: Position of the proposed development relative to the site boundaries, other existing buildings
+    and landscape features
+  level: must
+- item: Relevant buildings, roads and footpaths on adjoining land, sufficient to show the relationship
+    to neighbouring properties
+  level: must
+- item: Access and parking arrangements, including visibility splays, vehicle turning, parking space dimensions
+    and allocation to plots where applicable
+  level: must
+- item: Existing and proposed hard and soft landscape areas
+  level: must
+- item: Boundary treatment including walls or fencing
+  level: must
+- item: Areas for bin and/or cycle storage
+  level: must
+- item: Plots proposed as M4(2) and M4(3) dwellings, annotated per plot with an accommodation schedule
+    and key
+  level: must
+  required-if:
+    all:
+    - ref: major-development
+    - condition:
+        field: dwelling-count
+        operator: '>='
+        value: 1
+        description: Major residential development (new dwellings).
+  source-text: The site plan should identify which plots are being proposed as M4(2) and M4(3) dwellings.
+- item: Widened parking spaces, clear widths and turning circles on external approach routes, clear widths
+    to gates, and M4(3) private outdoor space to front and rear gardens
+  level: must
+  required-if:
+    all:
+    - ref: major-development
+    - condition:
+        field: dwelling-count
+        operator: '>='
+        value: 1
+        description: Major residential development (new dwellings).
+- item: All public rights of way crossing or adjoining the site
+  level: must
+  required-if:
+    application-type:
+      in:
+      - hh
+- item: Position of trees on the site and on adjacent land where affected by the proposals
+  level: must
+  required-if:
+    application-type:
+      in:
+      - hh
+- item: Extent and type of any hard surfacing
+  level: must
+  required-if:
+    application-type:
+      in:
+      - hh
+      - ldc-prospective-use
+- item: Siting and size of any proposed means of enclosure
+  level: must
+  required-if:
+    application-type:
+      in:
+      - hh
+      - ldc-prospective-use
+- item: Exact location of any new access, accurately to scale
+  level: must
+  required-if:
+    application-type:
+      in:
+      - ldc-prospective-use
+- item: Position of the proposed adverts in relation to relevant features such as the highway, footpath
+    and street furniture
+  level: must
+  required-if:
+    application-type:
+      in:
+      - advertising
+  source-text: showing the position of the proposed adverts in relation to all relevant features
+confidence: medium
+notes: '''Local Validation Requirements'' (1 Oct 2025), Section 2 local list, which applies to planning
+  applications other than those with their own list (householder, advertisement consent, larger home extension
+  prior approval and lawful development certificates); its branches are recorded as full, outline and
+  reserved matters. Main list pages 4-5 (site/block plan; M4 dimensioned site plan for ''Major Residential
+  Developments''). Householder branch: Householder Local Validation Requirements (1 Oct 2025), site/block
+  plan row (''All applications that involve the creation of new built footprint, engineering operations
+  or material changes of use of land''). Lawful development certificate (proposed householder) branch:
+  LDC Proposed list (1 Oct 2025), Section 2 site/block plan row. Advertisement branch: Advertisement Consent
+  list, Section 1 (''Existing and proposed block plans at a scale of either 1:200 or 1:500''). Listed
+  building consent branch: the Listed Building Consent checklist (Updated Aug 2023) lists a site/block
+  plan among its national requirements. The Householder Guidance (Sept 2025) also asks for a 1:500 site
+  plan showing adjoining properties with the extension marked in metric measurements.'
 review-status: unverified
 field-status: {}
