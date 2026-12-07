@@ -9,11 +9,12 @@ Other scripts import this module, so the rules are only written once:
 You don't run this file directly.
 """
 
+import csv
 import hashlib
 import json
 from datetime import date
 
-from common import DATA, SPEC, load_yaml, read_csv, write_csv, write_yaml
+from common import DATA, ROOT, SPEC, load_yaml, read_csv, write_csv, write_yaml
 
 # The five statuses, from least to most trusted. 'incorrect' means someone
 # checked the cell and found it wrong; it sits below 'unverified'.
@@ -23,6 +24,16 @@ NEEDS_NOTE = {"incorrect"}  # say what's wrong, or what the council's list actua
 # These marks record which council list the cell was compared with (url + the list's date).
 # If you don't give one, the council's current list from its _lpa.yaml is used.
 RECORDS_CHECKED_AGAINST = {"human-verified", "incorrect"}
+
+# The correction trail: every 'incorrect' flag is copied here when it goes away, so the
+# flag, who raised it and what happened to it are never lost (FORMAT.md, "Correction trail").
+CORRECTIONS = ROOT / "reviews" / "corrections.csv"
+CORRECTION_COLUMNS = ["resolved", "outcome", "lpa", "file", "cell", "flagged-by", "github", "account",
+                      "flagged", "note", "suggested", "checked-against", "resolved-by"]
+# fixed:     the value was changed, so the flag cleared itself (the cell is back to unverified)
+# dismissed: someone re-checked the unchanged value and marked it again (the flag was wrong)
+# replaced:  someone else flagged the same unchanged value as incorrect, with their own note
+# reverted:  the flag was removed because all of that account's work was undone (revert_user.py)
 
 # The cells of a requirement file and of a council's _lpa.yaml (FORMAT.md, "Review status").
 REQUIREMENT_CELLS = ["requirement", "application-type", "required-if", "must-include",
@@ -140,10 +151,39 @@ def council_list(code):
     return out
 
 
+def log_correction(data, filename, cell, mark, outcome, resolved_by=""):
+    """Add one row to reviews/corrections.csv for an 'incorrect' flag that is going away."""
+    mark = mark or {}
+    if mark.get("status") != "incorrect":
+        return
+    new = not CORRECTIONS.exists()
+    CORRECTIONS.parent.mkdir(parents=True, exist_ok=True)
+    with open(CORRECTIONS, "a", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=CORRECTION_COLUMNS, lineterminator="\n")
+        if new:
+            w.writeheader()
+        w.writerow({
+            "resolved": date.today().isoformat(), "outcome": outcome,
+            "lpa": data.get("local-authority") or "", "file": filename, "cell": cell,
+            "flagged-by": mark.get("by") or "", "github": mark.get("github") or "",
+            "account": mark.get("account") or "", "flagged": str(mark.get("date") or ""),
+            "note": mark.get("note") or "", "suggested": mark.get("suggested") or "",
+            "checked-against": (mark.get("checked-against") or {}).get("url") or "",
+            "resolved-by": resolved_by,
+        })
+
+
+def read_corrections():
+    """All rows of reviews/corrections.csv (an empty list if there are none yet)."""
+    return read_csv(CORRECTIONS) if CORRECTIONS.exists() else []
+
+
 def mark_cell(data, filename, cell, status, by, when=None, evidence="", note="", checked_against=None,
-              github=""):
+              github="", account="", suggested=""):
     """Write a mark for one cell into data['field-status'] (in memory).
-    Returns False (and changes nothing) if the cell is empty."""
+    Returns False (and changes nothing) if the cell is empty.
+    'account' is the id of the sign-in account that made the mark (from the accounts database);
+    'suggested' is what an 'incorrect' cell should say instead, if the person gave it."""
     if cell not in cells_for(filename):
         raise ValueError(f"'{cell}' is not a cell of {filename}. Cells: {', '.join(cells_for(filename))}")
     if status not in STATUSES:
@@ -157,17 +197,26 @@ def mark_cell(data, filename, cell, status, by, when=None, evidence="", note="",
         return False
     marks = data.setdefault("field-status", {}) or {}
     data["field-status"] = marks
+    old = marks.get(cell) or {}
+    if old.get("status") == "incorrect" and old.get("hash") == cell_hash(value):
+        # An open flag on this exact value is being overruled or replaced: keep a record of it.
+        log_correction(data, filename, cell, old, "replaced" if status == "incorrect" else "dismissed",
+                       resolved_by=by)
     if status == "unverified":
         marks.pop(cell, None)  # back to the default: no entry
         return True
     entry = {"status": status, "by": by}
     if github:
         entry["github"] = github.lstrip("@")  # the GitHub account that made the mark
+    if account:
+        entry["account"] = account  # the sign-in account that made the mark
     entry["date"] = str(when or date.today().isoformat())
     if evidence:
         entry["evidence"] = evidence
     if note:
         entry["note"] = note
+    if suggested and status == "incorrect":
+        entry["suggested"] = suggested
     if status in RECORDS_CHECKED_AGAINST:
         against = checked_against or council_list(data.get("local-authority"))
         if not against.get("url"):
@@ -219,7 +268,7 @@ def recompute_council(code, reset_stale=True, report=None):
         name = path.stem
         if reset_stale:
             for cell in stale_marks(data, name):
-                data["field-status"].pop(cell, None)
+                log_correction(data, name, cell, data["field-status"].pop(cell, None), "fixed")
                 if report is not None:
                     report.append(f"{code}/{path.name}: '{cell}' changed after it was marked, so it is back to unverified")
         statuses = cell_statuses(data, name)
@@ -230,7 +279,7 @@ def recompute_council(code, reset_stale=True, report=None):
     lpa = load_yaml(lpa_path)
     if reset_stale:
         for cell in stale_marks(lpa, "_lpa"):
-            lpa["field-status"].pop(cell, None)
+            log_correction(lpa, "_lpa", cell, lpa["field-status"].pop(cell, None), "fixed")
     council = lowest(all_statuses)
     put_status_last(lpa, council)
     write_yaml(lpa_path, lpa)

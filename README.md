@@ -1,5 +1,12 @@
 # open-validation
 
+> **[Disclaimer and terms of use](DISCLAIMER.md).** By using the data or the tool, you accept these terms. Draft open data from an independent, volunteer project, not a
+> council or government service. It is collected by AI, then checked by volunteers, then (ideally)
+> confirmed by councils; most of it has not been checked yet. It is provided "as is", without
+> warranty, and as far as the law allows the maintainers, contributors and volunteer checkers are
+> not liable for any loss, cost or delay from relying on it. **Always check the council's own
+> validation list before you submit an application: it takes precedence over this data.**
+
 **[Open the explorer tool](https://open-validation.github.io/open-validation/docs/)**: a UK map
 of verification progress, every council's requirements in tables, and a checklist for your site.
 
@@ -8,9 +15,6 @@ open data. A validation list says which documents a council needs before it will
 ("validate") a planning application. Every council publishes its own, in its own format. This repo
 puts all 328 English councils' lists into one consistent format that computers can read.
 
-> **Caveat.** Everything here starts as `unverified`: most of it was collected by AI from Grokbot's
-> workbook and Claude's audit, and nobody has checked it against the council's own list yet. **Always check
-> the council's current validation list before you submit an application.**
 
 ## How it relates to MHCLG's data specification
 
@@ -89,11 +93,17 @@ emails the repo owner.
 - **Command line:** `python scripts/set_status.py SHR human-verified --by "Your Name"` (add
   `--files site-plan,_lpa` and `--cells required-if,source-text` to narrow it; the two council
   statuses also need `--evidence <link>`, and `incorrect` needs `--note "what's wrong"`).
-- **Explorer review mode:** switch on "Review", tap cells, choose a status and press Submit. That
-  opens a pull request adding a file to `reviews/pending/`; a GitHub Action applies the marks to the
-  pull request so you can see exactly which cells change, and they go live when it's merged.
-  Without a GitHub token, Submit opens an issue instead; save its YAML into `reviews/pending/` and
-  run `python scripts/apply_reviews.py`.
+- **Explorer review mode:** switch on "Review", sign in with the link emailed to you, tap cells,
+  choose a status and press Submit. Your checks go into the accounts database; each night a GitHub
+  job copies new checks into a pull request, and they go live when a maintainer merges it. Council
+  staff who sign in with their council's own email address can mark their council's cells as
+  council confirmed. How the accounts work and how to set them up: [`supabase/README.md`](supabase/README.md).
+  Maintainers can still use a GitHub token instead (under "Maintainers" on the sign-in box): Submit then
+  opens a pull request adding a file to `reviews/pending/`.
+- **Undoing someone's checks:** `python scripts/revert_user.py --account <id>` (or `--github <login>`)
+  undoes everything one person marked, as far back as their account goes. Every incorrect flag is kept
+  in `reviews/corrections.csv` when it's fixed, and the history in `reviews/applied/` can only grow
+  (see FORMAT.md, "Review history and the correction trail").
 
 ### Publishing the explorer (GitHub Pages)
 

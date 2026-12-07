@@ -183,3 +183,30 @@ field-status:
 - Only scripts write `review-status`, `field-status` and hashes. People mark cells with
   `scripts/set_status.py` or the explorer's review mode; `check.py` fails if anything is out
   of date.
+- Marks made while **signed in** (the accounts database, see `supabase/README.md`) record
+  `account`: the sign-in account's id, which the database takes from the signed login, never
+  from anything the person typed. Their `by` is the name they chose followed by the start of
+  that id, e.g. `Sam Jones (account 1a2b3c4d)`, so two people with the same name can be told
+  apart. Only the nightly export can set `account`: `apply_reviews.py` refuses it anywhere else.
+  The council statuses are only accepted from staff signed in with that council's own email
+  domain, and their `evidence` says which domain.
+- An `incorrect` mark can also have `suggested`: what the person thinks the cell should say.
+
+#### Review history and the correction trail
+
+Nothing about who checked what is ever thrown away. All three of these only grow:
+`scripts/check_history.py` fails a pull request or push that changes or removes anything in them.
+
+- `reviews/applied/`: every batch of marks, exactly as recorded (the submitting GitHub account
+  or sign-in account, the cell's `hash` when it was marked, and the date `applied`).
+- `reviews/corrections.csv`: one row for every `incorrect` flag when it goes away, with who
+  raised it, when, their note and suggestion, and the `outcome`: `fixed` (the value was
+  changed, so the flag cleared itself and the cell is back to unverified, waiting for someone
+  to check the fix), `dismissed` (someone re-checked the unchanged value and marked it again),
+  `replaced` (someone flagged the same value with their own note) or `reverted` (see below).
+  Columns: `resolved, outcome, lpa, file, cell, flagged-by, github, account, flagged, note,
+  suggested, checked-against, resolved-by`.
+- `reviews/reverts.csv`: people whose work was undone with `scripts/revert_user.py`. That
+  script goes through every cell they marked, as far back as their account goes: if someone
+  else marked the same value before them, that earlier mark comes back; otherwise the cell
+  goes back to `unverified`. Their later marks are refused.
