@@ -2,11 +2,72 @@ reference: transport-assessment
 local-authority: BAI
 required-if:
   any:
-  - ref: major-development
-  - discretionary
-source-url: https://www.basildon.gov.uk/media/7449/Local-List-of-Validation-Requirements-for-Planning-Applications-July-2019/pdf/Basildon_Council_-_Local_List_of_Validation_Requirements_for_Planning_Applications_-_July_2019.pdf?m=637001811042370000
-confidence: medium
-notes: 'From the audit (missing_requirement): majors, or a material increase in traffic on a trunk road
-  (shown as officer discretion).'
+  - all:
+    - application-type:
+        in:
+        - full
+    - any:
+      - condition:
+          field: floorspace-non-residential
+          operator: '>='
+          value: 100
+          description: Non-residential development of 100m2 or more (NR2 and NR3).
+      - ref: major-development
+      - all:
+        - condition:
+            field: dwelling-count
+            operator: '>='
+            value: 1
+            description: New residential units (R2-R4 checklists).
+        - condition:
+            field: new-build
+            value: true
+            description: New-build residential development.
+  - all:
+    - application-type:
+        in:
+        - outline
+    - condition:
+        field: dwelling-count
+        operator: '>='
+        value: 10
+        description: Transport Statement (10-49 residential units) Transport Assessment (50+ units).
+source-url: https://www.basildon.gov.uk/validation
+source-text: Transport Statement / Assessment ... Transport Statement including Parking and Access Arrangements
+  and Cycle Parking Details ... Transport Statement including Details of Parking, Vehicular Access Arrangements
+  and Cycle Parking ... Transport Assessment including Parking and Access Arrangements and Cycle Parking
+  Details ... The proposal would create 10 or more dwellings. ... Transport Statement (10-49 residential
+  units) Transport Assessment (50+ units).
+must-include:
+- item: Parking and vehicular access arrangements and cycle parking details
+  level: must
+  required-if:
+    condition:
+      field: dwelling-count
+      operator: '>='
+      value: 1
+      description: Residential development.
+- item: A full Transport Assessment rather than a Transport Statement
+  level: must
+  required-if:
+    condition:
+      field: dwelling-count
+      operator: '>='
+      value: 50
+      description: 50+ residential units.
+confidence: high
+notes: 'From Basildon''s Local Validation Requirements web pages (landing page https://www.basildon.gov.uk/validation,
+  one page per development type, each with ''Mandatory Documents'' and ''Other documents that may be required
+  (subject to site specific details)''). Checklist abbreviations: HH = Householder Developments page (extensions;
+  walls, gates and fences; dropped kerbs); NR1-NR4 = Non-Residential Developments page (under 100m2, 100-999m2,
+  major 1,000m2+ or 1ha+, plant/machinery and telecommunications); R1-R4 = Residential Development page
+  (replacement dwellings, up to 9 units, 10-49 units, 50+ units); CoU = Change of Use page; Conversion
+  = Conversion of buildings page; the Shop fronts and Advertisement Consents, Listed Building Consent,
+  Lawful Development Certificates, Conditions/Non Material Amendments, Tree Applications and Outline and
+  Reserved Matters pages. The NR, R, CoU, Conversion and shop front checklists are all full planning applications,
+  told apart here by floorspace, dwelling numbers and the kind of works. Mandatory in NR2, NR3 and R2-R4
+  (a Transport Statement up to 49 units, a Transport Assessment for 50+); Conversion where 10 or more
+  dwellings are created; outline from 10 units. R1 (replacement dwellings) asks instead for car parking
+  and access details, recorded as unmapped (the new-dwelling branch may also catch a replacement dwelling).'
 review-status: unverified
 field-status: {}
