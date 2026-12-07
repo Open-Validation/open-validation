@@ -20,3 +20,20 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: python scripts/check_history.py "$BASE"
+
+  # Security scans of the Python code and its packages. Fails on any medium or high finding.
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install bandit==1.9.4 pip-audit==2.10.1
+      - name: Bandit (security scan of our Python code)
+        run: bandit -r scripts -ll
+      # The database tests build SQL from fixed test values on purpose, so the SQL-text warning (B608) is skipped there.
+      - name: Bandit (database tests)
+        run: bandit -r supabase -ll -s B608
+      - name: pip-audit (known vulnerabilities in our Python packages)
+        run: pip-audit -r requirements.txt

@@ -64,8 +64,8 @@ def main():
     lines.append(f"-- {len(shared)} shared domains (not enabled):")
     for c, d in shared:
         others = ", ".join(x for x in uses[d] if x != c)
-        lines.append(f"-- insert into public.council_domains (lpa, domain, shared) values ('{c}', '{d}', true) "  # nosec B608: values checked above
-                     f"on conflict do nothing;  -- also used for {others}")
+        lines.append(f"-- insert into public.council_domains (lpa, domain, shared) values ('{c}', '{d}', true) "
+                     f"on conflict do nothing;  -- also used for {others}")  # values checked above  # nosec B608
     missing = [c for c, ds in sorted(by_council.items()) if not ds]
     lines.append("")
     lines.append(f"-- {len(missing)} councils have no .gov.uk list address, so need a row added by hand:")

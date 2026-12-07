@@ -53,7 +53,7 @@ class Supabase:
     def _call(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method, headers=self.headers)
-        with urllib.request.urlopen(req, timeout=60) as r:  # nosec B310: https checked in __init__
+        with urllib.request.urlopen(req, timeout=60) as r:  # https checked in __init__  # nosec B310
             text = r.read().decode()
         return json.loads(text) if text else None
 

@@ -143,7 +143,7 @@ def read_gpkg(path):
     quoted = '"' + str(table).replace('"', '""') + '"'   # table name comes from the file: quote it safely
     cols = [r[1] for r in db.execute(f"PRAGMA table_info({quoted})")]
     features = []
-    for row in db.execute(f"SELECT * FROM {quoted}"):  # nosec B608: name quoted above
+    for row in db.execute(f"SELECT * FROM {quoted}"):  # name quoted above  # nosec B608
         rec = dict(zip(cols, row))
         blob = rec.pop(geom_col)
         if not blob:

@@ -60,7 +60,7 @@ def fetch(url):
     if not url.startswith("https://"):
         raise ValueError(f"refusing to fetch a non-https address: {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "open-validation register check"})
-    with urllib.request.urlopen(req, timeout=60) as r:  # nosec B310: https checked above
+    with urllib.request.urlopen(req, timeout=60) as r:  # https checked above  # nosec B310
         return list(csv.DictReader(io.StringIO(r.read().decode("utf-8-sig"))))
 
 
