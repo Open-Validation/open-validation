@@ -34,9 +34,9 @@ create table if not exists public.settings (
 );
 insert into public.settings (key, value) values
   ('terms_version',          '2026-11-09'),  -- must match DISCLAIMER_VERSION in docs/index.html
-  ('limit_per_minute',       '30'),
-  ('limit_per_hour',         '300'),
-  ('limit_per_day',          '1500'),
+  ('limit_per_minute',       '400'),   -- one submit can mark a whole council (the largest has ~330 cells)
+  ('limit_per_hour',         '1500'),
+  ('limit_per_day',          '3000'),
   ('limit_councils_per_hour','5'),
   ('suspend_hours',          '24'),
   ('ban_after_suspensions',  '3'),

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>open-validation explorer</title>
 <meta name="description" content="Local planning validation requirements for English councils: map, tables and a checklist for your site. Draft data - always check the council's own list.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://xydaccrztcggfjwbbqyc.supabase.co; base-uri 'self'; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -276,7 +276,7 @@ footer.foot { border-top: 1px solid var(--line); padding: 16px; color: var(--tex
   </a>
   <label class="switch" title="Review mode, for maintainers: mark cells as checked">
     <input type="checkbox" id="reviewToggle" aria-describedby="reviewHelp"> Review
-    <span id="reviewHelp" class="sr-only">Review mode lets maintainers mark table cells as checked.</span>
+    <span id="reviewHelp" class="sr-only">Review mode lets volunteers and council staff mark table cells as checked. It asks you to sign in.</span>
   </label>
 </header>
 
@@ -365,7 +365,8 @@ var S = {
   fields: {}, defs: {}, geo: null, index: null, tree: undefined,
   councils: {}, lpaYaml: {}, confirmed: {},
   lpa: "", chosen: [], tab: "", q: "", site: {},
-  highlight: "", patterns: false, review: false, pending: [], sort: {}, statusFilter: "", browseFile: ""
+  highlight: "", patterns: false, review: false, pending: [], sort: {}, statusFilter: "", browseFile: "",
+  user: null, fixedFlags: [], barNote: ""   // the signed-in checker (accounts), and their incorrect flags that have since been fixed
 };
 
 // ======================================================================
@@ -1466,19 +1467,22 @@ function setupReview() {
   var t = $("#reviewToggle");
   t.checked = S.review = !!recall("sessionStorage", "ov-review");
   document.body.classList.toggle("reviewing", S.review);
+  if (S.review && ACCOUNTS && !token()) {   // reloaded while reviewing: still signed in?
+    loadAccount().then(function (u) { if (!u || blocked(u)) turnReviewOff(); else renderReviewBar(); }).catch(turnReviewOff);
+  }
   t.addEventListener("change", function () {
     if (t.checked && !disclaimerAccepted()) { t.checked = false; return showDisclaimer(function () { t.checked = true; t.dispatchEvent(new Event("change")); }); }
-    if (t.checked && !reviewer()) { t.checked = false; return reviewSetup(function () { t.checked = true; S.review = true; store("sessionStorage", "ov-review", true); document.body.classList.add("reviewing"); render(); }); }
+    if (t.checked && ACCOUNTS && !S.user && !token()) { t.checked = false; return accountSetup(turnReviewOn); }
+    if (t.checked && !ACCOUNTS && !reviewer()) { t.checked = false; return reviewSetup(function () { t.checked = true; S.review = true; store("sessionStorage", "ov-review", true); document.body.classList.add("reviewing"); render(); }); }
     S.review = t.checked; store("sessionStorage", "ov-review", S.review); document.body.classList.toggle("reviewing", S.review); render();
   });
   document.addEventListener("click", function (e) { if (!S.review) return; var td = e.target.closest("td.cell[data-cell]"); if (td && !e.target.closest("a,button")) { if (e.target.closest("summary")) e.preventDefault(); openCellMenu(td); } });
   document.addEventListener("keydown", function (e) { if (!S.review || e.key !== "Enter") return; var td = e.target.closest && e.target.closest("td.cell[data-cell]"); if (td) { e.preventDefault(); openCellMenu(td); } });
 }
-// Visitors' disclaimer: shown the first time someone opens the tool (same wording as DISCLAIMER.md).
-// "I understand" is remembered in this browser by version; raise the version to show it again.
+// Visitors' disclaimer: shown every time someone opens the tool (same wording as DISCLAIMER.md),
+// and they click "I accept" to carry on. The last acceptance is noted in this browser (by version).
 var VISITOR_NOTICE_VERSION = "2026-11-09";
-function visitorNoticeAccepted() { var a = recall("localStorage", "ov-visitor-notice"); return !!(a && a.version === VISITOR_NOTICE_VERSION); }
-function showVisitorNotice() {
+function showVisitorNotice(done) {
   var dlg = $("#dialog");
   dlg.innerHTML = '<h2 id="visTitle">Before you use this</h2>' +
     "<p>open-validation is draft open data from an independent, volunteer project. It is not a council or government service, and no council has endorsed it.</p>" +
@@ -1494,7 +1498,8 @@ function showVisitorNotice() {
     '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary" id="visOK">I accept</button></div>';
   dlg.setAttribute("aria-labelledby", "visTitle");
   dlg.showModal();
-  $("#visOK").addEventListener("click", function () { store("localStorage", "ov-visitor-notice", { version: VISITOR_NOTICE_VERSION, date: today() }); dlg.close(); });
+  dlg.oncancel = function (e) { e.preventDefault(); };   // Esc doesn't skip it
+  $("#visOK").addEventListener("click", function () { dlg.oncancel = null; store("localStorage", "ov-visitor-notice", { version: VISITOR_NOTICE_VERSION, date: today() }); dlg.close(); if (done) done(); });
 }
 // Volunteer checkers' disclaimer: shown the first time someone turns on Review mode. Accepting it is
 // remembered in this browser (by version) and noted in the marks they submit.
@@ -1549,6 +1554,204 @@ function reviewSetup(done) {
     }).catch(function (e) { $("#revMsg").textContent = "That token didn't work (" + e.message + "). You can leave it blank and submit by issue instead."; try { sessionStorage.removeItem("ov-token"); } catch (x) {} });
   });
 }
+// ======================================================================
+// Accounts (Supabase): checkers sign in with a link sent to their email. Browsing never needs it:
+// the sign-in library is only loaded when someone turns on Review mode or comes back from the link.
+// The database decides who someone is and what they may do, not this page (supabase/migrations/).
+// ======================================================================
+var SUPABASE_URL = "https://xydaccrztcggfjwbbqyc.supabase.co";
+var SUPABASE_KEY = "sb_publishable_e9cA5zd0szzFd8bada9KkA_Peh0Y_Xt";   // the publishable key: public by design
+var SUPABASE_JS = { src: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js",
+                    integrity: "sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" };
+var ACCOUNTS = !!(SUPABASE_URL && SUPABASE_KEY);
+var sbPromise = null;
+function sb() {
+  if (!sbPromise) sbPromise = new Promise(function (resolve, reject) {
+    if (window.supabase && window.supabase.createClient) return resolve();
+    var el = document.createElement("script");
+    el.src = SUPABASE_JS.src; el.integrity = SUPABASE_JS.integrity; el.crossOrigin = "anonymous";
+    el.onload = resolve;
+    el.onerror = function () { sbPromise = null; reject(new Error("couldn't load the sign-in library from cdn.jsdelivr.net")); };
+    document.head.appendChild(el);
+  }).then(function () {
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY,
+      { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  });
+  return sbPromise;
+}
+function sbData(r) { if (r.error) throw new Error(r.error.message || String(r.error)); return r.data; }
+function backFromSignInLink() { return ACCOUNTS && /[?&](code|error_description)=/.test(location.search + "&" + location.hash.replace(/^#/, "")); }
+function signInLinkError() {
+  var q = new URLSearchParams(location.search), hsh = new URLSearchParams(location.hash.replace(/^#/, ""));
+  return q.get("error_description") || hsh.get("error_description") || "";
+}
+function cleanSignInURL() {   // take the sign-in code off the address and put the page back where it was
+  var back = recall("localStorage", "ov-return-hash") || "";
+  try { localStorage.removeItem("ov-return-hash"); } catch (e) {}
+  var hashNow = /error_description=/.test(location.hash) ? "" : location.hash;
+  history.replaceState(null, "", location.pathname + (back || hashNow));
+  readHash();
+}
+// Who is signed in: their account, profile, and whether they accepted the current checker terms.
+function loadAccount() {
+  return sb().then(function (c) {
+    return c.auth.getSession().then(function (r) {
+      var sess = sbData(r).session;
+      if (!sess) { S.user = null; return null; }
+      var u = sess.user;
+      return Promise.all([
+        c.from("profiles").select("display_name,status,suspended_until").eq("id", u.id).maybeSingle().then(sbData),
+        c.from("settings").select("key,value").then(sbData),
+        c.from("terms_acceptances").select("version").eq("user_id", u.id).then(sbData)
+      ]).then(function (res) {
+        var p = res[0] || {}, set = {};
+        res[1].forEach(function (row) { set[row.key] = row.value; });
+        S.user = { id: u.id, email: u.email || "", name: p.display_name || "", status: p.status || "active",
+                   until: p.suspended_until, terms: set.terms_version || "",
+                   accepted: res[2].some(function (t) { return t.version === set.terms_version; }) };
+        loadFixedFlags();
+        return S.user;
+      });
+    });
+  });
+}
+function blocked(u) {   // a reason this account can't add checks right now, or ""
+  if (u.status === "banned") return "This account has been banned for going over the limits on checks too often. If you think this is a mistake, open an issue on GitHub.";
+  if (u.status === "suspended" && u.until && new Date(u.until) > new Date())
+    return "This account is suspended until " + new Date(u.until).toLocaleString() + " for adding checks too quickly. Your recent checks are held for a maintainer to look at.";
+  return "";
+}
+// Turning on Review mode with accounts: sign in, accept the terms, give a name, then start.
+function accountSetup(done) {
+  loadAccount().then(function (u) {
+    if (!u) return showSignIn(done);
+    var why = blocked(u);
+    if (why) return showAccountMessage("Can't check right now", why);
+    if (u.terms && u.terms !== DISCLAIMER_VERSION) return showAccountMessage("Please reload", "The checker terms have changed since this page was loaded. Reload the page to see the new terms.");
+    var step = Promise.resolve();
+    if (!u.accepted) step = sb().then(function (c) { return c.from("terms_acceptances").insert({ version: u.terms }).then(sbData); }).then(function () { u.accepted = true; });
+    step.then(function () { return u.name ? null : askName(); }).then(done)
+      .catch(function (e) { showAccountMessage("Something went wrong", "Couldn't finish signing in (" + e.message + ")."); });
+  }).catch(function (e) { showAccountMessage("Couldn't reach the accounts database", e.message + ". Browsing still works; try again later."); });
+}
+function showSignIn(done) {
+  var dlg = $("#dialog");
+  dlg.innerHTML = '<h2 id="siTitle">Sign in to check</h2>' +
+    "<p>You don't need an account to browse. To mark cells as checked, sign in with your email address: we'll email you a link.</p>" +
+    "<p><strong>Council staff:</strong> use your council email address (for example name@yourcouncil.gov.uk). Only accounts at your council's own domain can mark your council's cells as council confirmed.</p>" +
+    '<label class="field">Email address<input class="input" id="siEmail" type="email" autocomplete="email" required></label>' +
+    '<p class="muted" style="font-size:13px">Your email address stays private in the accounts database and is never published. Your name and the start of your account number are published with your checks; council confirmations also show your email\'s domain (for example camden.gov.uk).</p>' +
+    '<p id="siMsg" role="status"></p><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="siSend">Email me a sign-in link</button><button class="btn" id="siCancel">Cancel</button></div>' +
+    '<details style="margin-top:12px"><summary>Maintainers: use a GitHub token instead</summary><p><button class="btn small" id="siToken">Use a GitHub token</button></p></details>';
+  dlg.setAttribute("aria-labelledby", "siTitle");
+  if (!dlg.open) dlg.showModal();
+  $("#siEmail").focus();
+  $("#siCancel").addEventListener("click", function () { dlg.close(); });
+  $("#siToken").addEventListener("click", function () { reviewSetup(done); });
+  $("#siSend").addEventListener("click", function () {
+    var email = $("#siEmail").value.trim(), msg = $("#siMsg");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "Please enter your email address."; return; }
+    msg.textContent = "Sending…";
+    store("localStorage", "ov-return-hash", location.hash);
+    sb().then(function (c) { return c.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + location.pathname } }); })
+      .then(function (r) {
+        sbData(r);
+        msg.innerHTML = "<strong>Check your email.</strong> Open the link <strong>in this browser</strong> to finish signing in. You can close this box.";
+      }).catch(function (e) { msg.textContent = "Couldn't send the link (" + e.message + ")."; });
+  });
+}
+function askName() {
+  return new Promise(function (resolve, reject) {
+    var dlg = $("#dialog");
+    dlg.innerHTML = '<h2 id="nmTitle">Your name</h2><p>This name is published with each cell you check, so people can see who checked what. Your real name or a name you are known by.</p>' +
+      '<label class="field">Name<input class="input" id="nmName" maxlength="60" autocomplete="name"></label><p id="nmMsg" class="warn"></p>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary" id="nmOK">Start checking</button><button class="btn" id="nmCancel">Cancel</button></div>';
+    dlg.setAttribute("aria-labelledby", "nmTitle");
+    if (!dlg.open) dlg.showModal();
+    $("#nmName").focus();
+    $("#nmCancel").addEventListener("click", function () { dlg.close(); });
+    $("#nmOK").addEventListener("click", function () {
+      var name = $("#nmName").value.replace(/\s+/g, " ").trim();
+      if (!name) { $("#nmMsg").textContent = "Please give a name."; return; }
+      sb().then(function (c) { return c.from("profiles").update({ display_name: name }).eq("id", S.user.id).then(sbData); })
+        .then(function () { S.user.name = name; dlg.close(); resolve(); })
+        .catch(function (e) { $("#nmMsg").textContent = "Couldn't save it (" + e.message + ")."; });
+    });
+  });
+}
+function showAccountMessage(title, text) {
+  var dlg = $("#dialog");
+  dlg.innerHTML = '<h2 id="amTitle">' + esc(title) + "</h2><p>" + esc(text) + '</p><div style="display:flex;gap:8px;margin-top:12px">' +
+    (S.user ? '<button class="btn" id="amOut">Sign out</button>' : "") + '<button class="btn primary" id="amOK">OK</button></div>';
+  dlg.setAttribute("aria-labelledby", "amTitle");
+  if (!dlg.open) dlg.showModal();
+  $("#amOK").addEventListener("click", function () { dlg.close(); });
+  if (S.user) $("#amOut").addEventListener("click", function () { dlg.close(); signOut(); });
+}
+function signOut() {
+  sb().then(function (c) { return c.auth.signOut(); }).catch(function () {}).then(function () {
+    S.user = null; S.fixedFlags = []; turnReviewOff(); renderReviewBar();
+  });
+}
+function turnReviewOn() { var t = $("#reviewToggle"); t.checked = S.review = true; store("sessionStorage", "ov-review", true); document.body.classList.add("reviewing"); render(); }
+function turnReviewOff() { var t = $("#reviewToggle"); t.checked = S.review = false; store("sessionStorage", "ov-review", false); document.body.classList.remove("reviewing"); render(); }
+// After the visitor terms: if they've just come back from the emailed link, finish signing in.
+function afterVisitorNotice() {
+  if (!backFromSignInLink()) return;
+  var err = signInLinkError();
+  sb().then(function (c) { return c.auth.getSession(); }).catch(function (e) { return { error: e }; }).then(function (r) {
+    cleanSignInURL(); render();
+    if (err || r.error || !(r.data && r.data.session))
+      return showAccountMessage("That sign-in link didn't work", (err || (r.error && r.error.message) || "The link may have expired or been used already") +
+        ". Links work once, for an hour, and only in the browser you asked for them from. Turn on Review to get a new one.");
+    var go = function () { accountSetup(turnReviewOn); };
+    if (!disclaimerAccepted()) showDisclaimer(go); else go();
+  });
+}
+// "Your flags were fixed": cells this account flagged as incorrect that have since been corrected
+// (reviews/corrections.csv). Each fixed cell is back to unverified until someone checks the fix.
+function loadFixedFlags() {
+  S.fixedFlags = [];
+  fetchText(ROOT + "/reviews/corrections.csv").then(function (t) {
+    S.fixedFlags = parseCSV(t).filter(function (r) { return S.user && r.account === S.user.id && r.outcome === "fixed"; });
+    renderReviewBar();
+  }).catch(function () {});
+}
+function showFixedFlags() {
+  var dlg = $("#dialog");
+  dlg.innerHTML = '<h2 id="ffTitle">Your flags that were fixed</h2><p>You marked these cells as incorrect, and the data has since been corrected. Please check each fix against the council\'s list and mark it again.</p><ul class="disc">' +
+    S.fixedFlags.slice().reverse().map(function (r) {
+      var name = r.file === "_lpa" ? "Council details" : reqName(r.file);
+      return "<li><strong>" + esc(r.lpa) + "</strong> " + esc(name) + ' <span class="mono muted">' + esc(r.cell) + "</span>, fixed " + esc(r.resolved) +
+        (r.note ? '<br><span class="muted">You said: ' + esc(r.note) + "</span>" : "") +
+        ' <button class="btn small" data-goto="' + esc(r.lpa) + '">Open this council</button></li>';
+    }).join("") + '</ul><div style="margin-top:12px"><button class="btn primary" id="ffOK">Close</button></div>';
+  dlg.setAttribute("aria-labelledby", "ffTitle");
+  dlg.showModal();
+  $("#ffOK").addEventListener("click", function () { dlg.close(); });
+  dlg.querySelectorAll("[data-goto]").forEach(function (b) { b.addEventListener("click", function () { dlg.close(); selectCouncil(b.dataset.goto, "table"); }); });
+}
+// Send marks to the accounts database. Nothing is published until the nightly pull request is merged.
+function submitToAccounts() {
+  var msg = $("#submitMsg");
+  var rows = S.pending.map(function (m) {
+    var o = { lpa: m.lpa, file: m.file, cell: m.cell, status: m.status };
+    if (m.evidence) o.evidence = m.evidence; if (m.note) o.note = m.note; if (m.suggested) o.suggested = m.suggested;
+    return o;
+  });
+  msg.textContent = "Sending…";
+  sb().then(function (c) { return c.from("marks").insert(rows).then(sbData); }).then(function () {
+    var n = rows.length;
+    S.pending = []; savePending(); renderPanel();
+    return loadAccount().then(function (u) {
+      var why = u && blocked(u);
+      S.barNote = why || "Sent " + n + " check" + (n === 1 ? "" : "s") + ". They are published once a maintainer merges the next nightly pull request.";
+      if (why) turnReviewOff();
+      renderReviewBar();
+    });
+  }).catch(function (e) { msg.textContent = "Couldn't send (" + e.message + "). Your marks are kept here; try again."; });
+}
+
 function openCellMenu(td) {
   closeMenu();
   var code = td.dataset.lpa, file = td.dataset.file, cell = td.dataset.cell;
@@ -1558,6 +1761,7 @@ function openCellMenu(td) {
     '<div class="opts">' + STATUSES.map(function (s) { return '<button data-status="' + s + '" class="st-' + s + '" aria-pressed="' + (cur.status === s) + '"><span class="swatch"></span>' + STATUS_LABEL[s] + "</button>"; }).join("") + "</div>" +
     '<label>Evidence (needed for the council statuses)<input class="input" id="mEvidence" placeholder="link to the issue or PR, or a note of the email"></label>' +
     '<label>Note (needed for Incorrect: what\'s wrong)<input class="input" id="mNote"></label>' +
+    '<label>What it should say (optional, for Incorrect)<textarea class="input" id="mSuggested" rows="2" maxlength="4000"></textarea></label>' +
     '<p class="warn" id="mMsg" style="font-size:13px;margin:6px 0 0"></p>' +
     '<div class="row"><button class="btn small primary" id="mApply">Mark this cell</button><button class="btn small" id="mRow">Mark the whole row</button><button class="btn small" id="mAll">Mark every cell for this council</button><button class="btn small" id="mClose">Close</button></div></div>');
   document.body.appendChild(menu);
@@ -1572,15 +1776,15 @@ function openCellMenu(td) {
     return out;
   }
   function apply(scope) {
-    var ev = $("#mEvidence").value.trim(), note = $("#mNote").value.trim();
+    var ev = $("#mEvidence").value.trim(), note = $("#mNote").value.trim(), suggested = chosen === "incorrect" ? $("#mSuggested").value.trim() : "";
     if (NEEDS_EVIDENCE.indexOf(chosen) !== -1 && !ev) { $("#mMsg").textContent = "This status needs evidence."; return; }
     if (chosen === "incorrect" && !note) { $("#mMsg").textContent = "Say what's wrong in the note."; return; }
     targets(scope).forEach(function (t) {
       S.pending = S.pending.filter(function (m) { return !(m.lpa === t[0] && m.file === t[1] && m.cell === t[2]); });
       var saved = ((t[3] && t[3]["field-status"]) || {})[t[2]];
       if ((saved && saved.status) === chosen || (!saved && chosen === "unverified")) return;   // no change
-      var m = { lpa: t[0], file: t[1], cell: t[2], status: chosen, by: reviewer(), date: today() };
-      if (ev) m.evidence = ev; if (note) m.note = note;
+      var m = { lpa: t[0], file: t[1], cell: t[2], status: chosen, by: S.user ? S.user.name : reviewer(), date: today() };
+      if (ev) m.evidence = ev; if (note) m.note = note; if (suggested) m.suggested = suggested;
       S.pending.push(m);
     });
     savePending(); closeMenu(); renderPanel();
@@ -1595,20 +1799,34 @@ function openCellMenu(td) {
 function closeMenu() { var m = $(".menu"); if (m) m.remove(); }
 function renderReviewBar() {
   var bar = $("#reviewbar");
-  if (!S.pending.length) { bar.hidden = true; return; }
+  var who = S.review && S.user && !token(), fixed = who ? (S.fixedFlags || []).length : 0;
+  if (!S.pending.length && !who && !S.barNote) { bar.hidden = true; return; }
   var councils = {}; S.pending.forEach(function (m) { councils[m.lpa] = true; });
   bar.hidden = false;
-  bar.innerHTML = "<span><strong>" + S.pending.length + " cell" + (S.pending.length === 1 ? "" : "s") + " marked</strong> (" + Object.keys(councils).join(", ") + ")</span>" +
-    '<button class="btn primary" id="submitMarks">Submit</button><button class="btn" id="discardMarks">Discard</button><span id="submitMsg" class="muted"></span>';
-  $("#discardMarks").onclick = function () { if (confirm("Discard " + S.pending.length + " marks?")) { S.pending = []; savePending(); renderPanel(); } };
-  $("#submitMarks").onclick = submitMarks;
+  bar.innerHTML = (S.barNote ? '<span role="status"><strong>' + esc(S.barNote) + '</strong></span><button class="btn small" id="okBar">OK</button>' : "") +
+    (who ? '<span class="muted">Signed in as ' + esc(S.user.name || S.user.email) + '</span><button class="btn small" id="signOut">Sign out</button>' : "") +
+    (fixed ? '<button class="btn small" id="fixedFlags">' + fixed + " of your flags were fixed: check them</button>" : "") +
+    (S.pending.length ? "<span><strong>" + S.pending.length + " cell" + (S.pending.length === 1 ? "" : "s") + " marked</strong> (" + Object.keys(councils).join(", ") + ")</span>" +
+      '<button class="btn primary" id="submitMarks">Submit</button><button class="btn" id="discardMarks">Discard</button><span id="submitMsg" class="muted"></span>'
+      : (who ? '<span class="muted">Click a cell to mark it.</span>' : ""));
+  if (S.barNote) $("#okBar").onclick = function () { S.barNote = ""; renderReviewBar(); };
+  if (who) $("#signOut").onclick = signOut;
+  if (fixed) $("#fixedFlags").onclick = showFixedFlags;
+  if (S.pending.length) {
+    $("#discardMarks").onclick = function () { if (confirm("Discard " + S.pending.length + " marks?")) { S.pending = []; savePending(); renderPanel(); } };
+    $("#submitMarks").onclick = submitMarks;
+  }
 }
 function gh(method, path, body) {
   return fetch(/^https:/.test(path) ? path : API + path, { method: method, headers: { "Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json" }, body: body ? JSON.stringify(body) : undefined })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || r.status); return j; }); });
 }
 function submitMarks() {
-  var marks = S.pending.map(function (m) { var o = { lpa: m.lpa, file: m.file, cell: m.cell, status: m.status, by: m.by, date: m.date }; if (m.evidence) o.evidence = m.evidence; if (m.note) o.note = m.note; return o; });
+  if (ACCOUNTS && !token()) {
+    if (S.user) return submitToAccounts();
+    return accountSetup(function () { turnReviewOn(); submitToAccounts(); });
+  }
+  var marks = S.pending.map(function (m) { var o = { lpa: m.lpa, file: m.file, cell: m.cell, status: m.status, by: m.by, date: m.date }; if (m.evidence) o.evidence = m.evidence; if (m.note) o.note = m.note; if (m.suggested) o.suggested = m.suggested; return o; });
   var yamlText = jsyaml.dump(marks, { lineWidth: 100 });
   var councils = Object.keys(marks.reduce(function (a, m) { a[m.lpa] = 1; return a; }, {}));
   var title = "Cell marks: " + councils.join(", ") + " (" + marks.length + " cell" + (marks.length === 1 ? "" : "s") + ")";
@@ -1653,7 +1871,7 @@ function start() {
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-select]"); if (b && !b.closest("table")) selectCouncil(b.dataset.select); });
     window.addEventListener("resize", function () { if (S.tab === "map" && S.geo) { clearTimeout(S.rt); S.rt = setTimeout(drawMap, 200); } });
     writeHash(true); render();
-    if (!visitorNoticeAccepted()) showVisitorNotice();
+    showVisitorNotice(afterVisitorNotice);
   }).catch(function (e) {
     panel.innerHTML = '<div class="error">Couldn\'t load the data (' + esc(e.message) + '). If you opened this file directly, run <span class="mono">python -m http.server</span> in the repo folder and open <span class="mono">http://localhost:8000/docs/</span>.</div>';
   });

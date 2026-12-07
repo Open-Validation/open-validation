@@ -179,6 +179,7 @@ def main():
           "update public.settings set value = '100000' where key = 'limit_per_minute';", False, "permission denied")
 
     # --- Speed limits, suspension, ban ---------------------------------------------------------------
+    psql("update public.settings set value = '30' where key = 'limit_per_minute';", db)  # small, for the test
     burst = " ".join(mark() for _ in range(31))
     check("31 checks in a minute: the 31st is kept but held", db, "E", burst, True)
     check("...the account is suspended", db, None,

@@ -3,7 +3,7 @@
 Run by the export-marks workflow every night. You can run it by hand too:
 
   export SUPABASE_URL=https://<project>.supabase.co
-  export SUPABASE_SERVICE_ROLE_KEY=...            # never commit this or paste it anywhere
+  export SUPABASE_SERVICE_ROLE_KEY=sb_secret_...  # the secret key: never commit it or paste it anywhere
   python scripts/export_marks.py                  # writes reviews/pending/<stamp>-accounts.yaml
   python scripts/apply_reviews.py --from-accounts
   python scripts/export_marks.py --confirm reviews/applied/<stamp>-accounts.yaml
@@ -44,8 +44,9 @@ class Supabase:
 
     def __init__(self, url, key):
         self.url = url.rstrip("/")
-        self.headers = {"apikey": key, "Authorization": f"Bearer {key}",
-                        "Content-Type": "application/json", "Accept": "application/json"}
+        self.headers = {"apikey": key, "Content-Type": "application/json", "Accept": "application/json"}
+        if not key.startswith("sb_"):   # an older JWT-style service_role key also goes here
+            self.headers["Authorization"] = f"Bearer {key}"
 
     def _call(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None

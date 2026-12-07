@@ -93,11 +93,17 @@ emails the repo owner.
 - **Command line:** `python scripts/set_status.py SHR human-verified --by "Your Name"` (add
   `--files site-plan,_lpa` and `--cells required-if,source-text` to narrow it; the two council
   statuses also need `--evidence <link>`, and `incorrect` needs `--note "what's wrong"`).
-- **Explorer review mode:** switch on "Review", tap cells, choose a status and press Submit. That
-  opens a pull request adding a file to `reviews/pending/`; a GitHub Action applies the marks to the
-  pull request so you can see exactly which cells change, and they go live when it's merged.
-  Without a GitHub token, Submit opens an issue instead; save its YAML into `reviews/pending/` and
-  run `python scripts/apply_reviews.py`.
+- **Explorer review mode:** switch on "Review", sign in with the link emailed to you, tap cells,
+  choose a status and press Submit. Your checks go into the accounts database; each night a GitHub
+  job copies new checks into a pull request, and they go live when a maintainer merges it. Council
+  staff who sign in with their council's own email address can mark their council's cells as
+  council confirmed. How the accounts work and how to set them up: [`supabase/README.md`](supabase/README.md).
+  Maintainers can still use a GitHub token instead (under "Maintainers" on the sign-in box): Submit then
+  opens a pull request adding a file to `reviews/pending/`.
+- **Undoing someone's checks:** `python scripts/revert_user.py --account <id>` (or `--github <login>`)
+  undoes everything one person marked, as far back as their account goes. Every incorrect flag is kept
+  in `reviews/corrections.csv` when it's fixed, and the history in `reviews/applied/` can only grow
+  (see FORMAT.md, "Review history and the correction trail").
 
 ### Publishing the explorer (GitHub Pages)
 
