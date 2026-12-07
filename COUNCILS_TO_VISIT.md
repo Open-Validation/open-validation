@@ -4,7 +4,7 @@ Some councils' websites block automated downloads (bot checks, firewalls or logi
 fetched by the helpers. Open each page in your browser, download the list (or use "Save as PDF" / copy the page
 text) and upload it in a Claude session. Once a council is done it is removed from this list.
 
-Updated 2026-12-07. **18 councils still to do**, **58 lists to check are still the newest**, and **30 councils with missing supporting documents**.
+Updated 2026-12-07. **18 councils still to do**, **58 lists to check are still the newest**, **30 councils with missing supporting documents**, and **9 Welsh loose ends**.
 
 ## 1. Still to do
 
@@ -134,6 +134,24 @@ These councils are done, but documents the list refers to weren't available. Sen
 | SUR | Supporting documents not in the pack | CIL, SuDS, BNG and tree guidance, the Biodiversity Statement template, the SAMM unilateral undertaking template and Affordable Housing guidance |
 | WBK | Supporting documents not in the pack | the SuDS SPD, Contaminated Land Strategy, CIL Charging Schedule, BNG template and guidance, and the pre-application fees sheet |
 | WIL | Supporting documents not in the pack | the biodiversity guidance page and map layers, the drainage technical checklist, the householder FRA form, heritage, nutrient neutrality, air quality, noise, BNG and DAS guidance |
+
+## 4. Wales: things to check
+
+All 25 Welsh planning authorities are in. In Wales a council's own list only binds major development
+(article 22(4) of the Development Management Procedure (Wales) Order 2012), and most Welsh councils use
+the national lists only. These are the loose ends.
+
+| Council | Code | What to check | Page | What to send |
+|---|---|---|---|---|
+| Pembrokeshire County Council | PEM | The page mentions a council checklist, but no link follows it, so it's recorded as national-only | https://www.pembrokeshire.gov.uk/planning-applications/making-an-application | the checklist, if the page now links one (or the council's reply if you ask them) |
+| City and County of Swansea | SWA | Cloudflare blocked downloads, so the page was read in a browser and summarised, not copied word for word | https://www.swansea.gov.uk/makingaplanningapplication | the page saved as PDF, to confirm there's still no local list |
+| Cardiff Council | CRF | As Swansea: browser summary, not word for word | https://www.cardiff.gov.uk/makingaplanningapplication | the page saved as PDF, to confirm there's still no local list |
+| Caerphilly County Borough Council | CAY | As Swansea: browser summary, not word for word. Its link goes to the old (2019) Welsh Government lists | https://www.caerphilly.gov.uk/make-a-planning-application | the page saved as PDF |
+| Carmarthenshire, Merthyr Tydfil | CMN, MTY | Their pages link the old (2019, version 2) Welsh Government lists, not version 3 (May 2025). No change to our data: both are national-only | https://www.carmarthenshire.gov.wales/council-services/planning/planning-application-guide/validation | nothing needed; worth telling the councils |
+| Ceredigion County Council | CGN | The links for checklists 19, 20 and 21 (fish tank, telecoms prior approval, hedgerow removal notice) open copies of the agricultural checklists 16-18 | https://www.ceredigion.gov.uk/resident/planning-building-control-and-sustainable-drainage-body-sab/planning-building-control/application-forms | the real checklists 19-21, and the adopted "Submission Guidance Notes" (only a 2013 consultation copy was found) |
+| Gwynedd Council | GWN | Its one local item cites the SPG "Planning and the Welsh Language" (November 2009), which may have been replaced | https://www.gwynedd.llyw.cymru/en-gb/planning-building-control-and-listed-buildings/planning/submit-a-planning-application | the current Welsh language guidance the council uses |
+| Conwy County Borough Council | CWY | The 2016 list refers to documents that weren't in the pack | https://www.conwy.gov.uk/en/Resident/Planning-Building-Control-and-Conservation/Planning-Applications/Local-Validation-List-LVL.aspx | the Affordable Housing Viability Proforma and the SPGs it names (LDP5 Biodiversity, Parking Standards, Planning Obligations, LDP11 Landscape Sensitivity) |
+| Bannau Brycheiniog National Park Authority | BBNPA | The page links supporting guidance that wasn't in the pack | https://www.beacons-npa.gov.uk/wp-content/uploads/Validation-Requirements-updated-Nov-2018-2.docx | "Bat Survey Assessment for Householder Applications" and the heritage impact and pre-application consultation guidance it links |
 
 ## Worth a quick look (done, but a newer list may exist)
 
