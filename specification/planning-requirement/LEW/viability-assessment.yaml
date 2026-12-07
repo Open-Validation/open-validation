@@ -1,29 +1,67 @@
 reference: viability-assessment
 local-authority: LEW
 required-if:
-  any:
-  - condition:
-      field: loss-of-use
+  all:
+  - application-type:
+      in:
+      - full
+      - outline
+  - any:
+    - all:
+      - ref: major-development
+      - condition:
+          field: dwelling-count
+          operator: '>='
+          value: 1
+          description: Residential units proposed.
+      - condition:
+          field: affordable-housing-below-target
+          value: true
+          description: Not qualifying for the London Plan 'Fast Track' approach.
+    - condition:
+        field: dwelling-loss
+        value: true
+        description: Reduction in existing housing numbers on the site.
+    - condition:
+        field: loss-of-public-house
+        value: true
+        description: Loss of a public house (including change of use).
+    - all:
+      - condition:
+          field: demolition
+          value: true
+          description: Demolition of, or substantial harm to, a heritage asset.
+      - site:
+          in:
+          - listed-building
+          - locally-listed-building
+          - conservation-area
+          description: Designated or undesignated heritage asset.
+    - discretionary
+source-url: https://lewisham.gov.uk/-/media/services/planning/planning---sela-lee-liam/validationpdfs2022/1-major-applications-local-list.pdf
+policy: London Plan (March 2021) H4, H5, H6, H11, H15; Planning Obligations SPD
+source-text: any application proposing residential units, unless qualifying for the ‘Fast Track’ approach
+  set out in the London Plan (March 2021) ... The assessment should be undertaken using a recognized program
+  such as Argus.
+must-include:
+- item: Undertaken using a recognised program such as Argus, provided as a fully testable and editable
+    model (PDF and Excel versions may be required)
+  level: should
+  required-if:
+    ref: major-development
+- item: Declaration from assessors that the appraisal is a fair and true reflection of viability and meets
+    professional and ethical standards
+  level: must
+- item: Spreadsheets submitted as .xls files
+  level: should
+  required-if:
+    condition:
+      field: minor-development
       value: true
-      description: The application proposes the loss of a public house (including a change of use).
-  - all:
-    - condition:
-        field: dwelling-count
-        operator: '>='
-        value: 2
-        description: New housing of 2 or more dwellings.
-    - condition:
-        field: dwelling-count
-        operator: <=
-        value: 9
-        description: New housing of 9 or fewer dwellings.
-source-url: https://lewisham.gov.uk/-/media/services/planning/planning-validation/2-planning-permission-for-minor-development.pdf
-source-text: 'Viability Statement Any application proposing a loss of a public house (including a change
-  of use) 41.Viability Assessment When needed: applications for new housing delivering between 2-9 dwelling…'
-confidence: low
-notes: 'Audit (wrong_app_type): from the minor development checklist (draft 2026), not a change of use
-  prior approval. The full planning row was Affordable Housing Statement text. Audit (wrong_document,
-  other): most workbook excerpts come from the September 2026 consultation drafts, not the adopted July
-  2022 checklists; draft-only triggers may not be in force.'
+      description: Minor development (1-9 dwellings, commercial up to 999 sqm, alterations to flats).
+confidence: high
+notes: 'From Lewisham''s adopted validation checklists (July 2022): major checklist item 47 (page 28-29),
+  minor checklist item 36 (page 26-27). ''Where the deliverability of the scheme as designed needs to
+  be understood'' and ''where the viability of the existing use is a material consideration'' are discretionary.'
 review-status: unverified
 field-status: {}

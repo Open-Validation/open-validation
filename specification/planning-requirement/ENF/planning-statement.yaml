@@ -1,18 +1,177 @@
 reference: planning-statement
 local-authority: ENF
-source-url: https://www.enfield.gov.uk/__data/assets/pdf_file/0008/141101/Enfield-2026-Validation-Checklist-Householders-28-Sept-2026-Planning.pdf
-source-text: 'Householder: Guidance on planning statements Glossary Guidance on validation requirements
-  Guidance on validation process Page 4 of 22 SECTION ONE NATIONAL VALIDATION REQUIREMENTS - YOU MUST
-  PROVIDE THE FOLLOWING AS PART OF YOUR APPLICATION: If any of the necessary information listed in SECTION
-  ONE is not provided, then it is likely that your application will be invalid.
-
-
-  Full planning: Guidance on planning statements Guidance on biodiversity net gain Glossary Guidance on
-  validation requirements Guidance on validation process Page 4 of 63 SECTION ONE NATIONAL VALIDATION
-  REQUIREMENTS - YOU MUST PROVIDE THE FOLLOWING AS PART OF YOUR APPLICATION: If any of the necessary information
-  listed in SECTION ONE is not provided, then it is likely that your application will be invalid.'
-confidence: low
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Audit (wrong_trigger):
-  both excerpts are contents-page boilerplate; the trigger needs re-reading in Section Three of the list.'
+required-if:
+  any:
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - lbc
+        - reserved-matters
+        - s73
+        - approval-condition
+    - discretionary
+  - site:
+      in:
+      - green-belt
+      - metropolitan-open-land
+      description: Within, or affecting the openness of, the Green Belt or Metropolitan Open Land.
+  - application-type:
+      in:
+      - ldc
+      - s73
+      - non-material-amendment
+source-url: https://www.enfield.gov.uk/__data/assets/pdf_file/0007/141100/Enfield-2026-Validation-Checklist-All-Applications-except-Householders-28-Sept-2026-Planning.pdf
+policy: London Plan (2021); Enfield Core Strategy (2010); Enfield Development Management Document (2014)
+source-text: 'Planning ... Statement ... Required for all relevant applications* ... Scope and content
+  are dependent on the nature of the proposed ... development, the type of application and the sensitivity
+  of the proposed ... development''s location. ... 7. Green Belt /Metropolitan Open Land Assessment When
+  Expected: Required for all development within Green Belt or Metropolitan Open Land and/or affecting
+  the openness of the Green Belt or Metropolitan Open Land'
+must-include:
+- item: 'Green Belt / Metropolitan Open Land: the impacts of the proposal on openness'
+  level: must
+  required-if:
+    site:
+      in:
+      - green-belt
+      - metropolitan-open-land
+      description: Within, or affecting the openness of, the Green Belt or Metropolitan Open Land.
+  source-text: The statement should demonstrate the impacts of the proposal upon the openness of the Green
+    Belt or Metropolitan Open Land.
+- item: Heads of Terms where a planning obligation (S106) is needed, for example to secure affordable
+    housing
+  level: must
+- item: Community Audit where social infrastructure would be lost
+  level: must
+  required-if:
+    condition:
+      field: loss-of-use
+      value: true
+      description: The proposal results in the loss of social infrastructure.
+  source-text: '3. Community Audit When Expected: Proposals resulting in the loss of social infrastructure.'
+- item: Designing Out Crime Statement (how Secured by Design principles informed the design) for major
+    developments and/or commercial, community or industrial extensions of 250 m² or more
+  level: must
+  required-if:
+    any:
+    - ref: major-development
+    - condition:
+        field: floorspace-non-residential
+        operator: '>='
+        value: 250
+        description: A commercial, community or industrial extension of 250 m² or more.
+- item: Economic Statement (existing and potential jobs, new jobs, floorspace totals, community benefits,
+    regeneration strategies, marketing where employment is not replaced) where jobs, commercial floorspace
+    or industrial capacity are lost or reduced
+  level: must
+  required-if:
+    condition:
+      field: loss-of-use
+      value: true
+      description: Loss or reduction of jobs, commercial floorspace or industrial capacity.
+- item: Circular Economy Statement, with the completed CE template, for proposals referable to the Mayor
+  level: must
+  required-if:
+    condition:
+      field: mayor-referable
+      value: true
+      description: Referable to the Mayor of London.
+- item: Whole Life-Cycle Carbon Assessment, with the template, for proposals referable to the Mayor
+  level: must
+  required-if:
+    condition:
+      field: mayor-referable
+      value: true
+      description: Referable to the Mayor of London.
+- item: Health Impact Assessment (screening at pre-application; full HIA where needed) for major residential
+    developments or proposals referable to the Mayor
+  level: must
+  required-if:
+    any:
+    - all:
+      - ref: major-development
+      - condition:
+          field: dwelling-count
+          operator: '>='
+          value: 10
+          description: Major residential development.
+    - condition:
+        field: mayor-referable
+        value: true
+        description: Referable to the Mayor of London.
+- item: Schedule of Accommodation and Operation (each dwelling's size and room sizes, tenure, M4(2)/M4(3),
+    unit numbering cross-referenced to floor plans, operational details) where residential, student or
+    shared living accommodation is proposed
+  level: must
+  required-if:
+    condition:
+      field: dwelling-count
+      operator: '>='
+      value: 1
+      description: Residential, student or shared living accommodation is proposed.
+- item: Structural Method Statement / Survey, self-certified by a chartered engineer, where substantial
+    works significantly change the retained structure, there is a basement, or the foundations are affected
+  level: must
+  required-if:
+    any:
+    - condition:
+        field: structural-alteration
+        value: true
+        description: Substantial works where the retained structure changes significantly.
+    - condition:
+        field: basement
+        value: true
+        description: There is a basement.
+- item: Utilities and foul sewage assessment for major developments connecting to utilities infrastructure
+  level: must
+  required-if:
+    ref: major-development
+- item: 'Urban Greening Factor: how urban greening meets London Plan Policy G5 targets'
+  level: should
+  required-if:
+    ref: major-development
+- item: 'Certificate of Lawful Use (existing): site description and planning history, a clear description
+    of the use or works, why they are believed lawful, and evidence appendices (dated floor plan, sworn
+    affidavits, rent records, council tax and utility bills, receipts, advertisements, invoices, tax returns,
+    dated photographs), with a summary list of evidence for publication'
+  level: must
+  required-if:
+    application-type:
+      in:
+      - ldc-existing-use
+  source-text: Provide a description of the site and its planning history; a clear description of the
+    use(s) or work(s) to which the application relates;
+- item: 'Certificate of Lawful Use (proposed): a checklist showing how the proposal meets all restrictions,
+    limitations and conditions of the permitted development class'
+  level: must
+  required-if:
+    application-type:
+      in:
+      - ldc-prospective-use
+  source-text: Provide a checklist demonstrating how the proposal meets all restrictions, limitations
+    and conditions of the class of permitted development.
+- item: 'Minor amendments (S73/S19) and non-material amendments (S96A): how the development differs from
+    the approved scheme, a summary of policies adopted since the permission and how it accords with them,
+    and why the alterations are required, with the approved plans marked up with the amendments'
+  level: must
+  required-if:
+    application-type:
+      in:
+      - s73
+      - non-material-amendment
+  source-text: An explanation as to how the proposed development differs to the approved scheme;
+confidence: medium
+notes: Page 31 of the 'All Applications Except Householder Applications' checklist (28 September 2026)
+  and the 'Guidance on planning statements' (pages 37-46), whose headed sections apply 'where applicable';
+  householder page 16 of the Householder checklist (28 September 2026, https://www.enfield.gov.uk/__data/assets/pdf_file/0008/141101/Enfield-2026-Validation-Checklist-Householders-28-Sept-2026-Planning.pdf)
+  (Green Belt / MOL only). Application types from the 'Validation Requirements - Checklist' matrix (pages
+  13-15 of the 'All Applications Except Householder Applications' checklist (28 September 2026), read
+  from the PDF), whose ticks mean the item 'could be required (See When)'. The list says its local requirements
+  are not needed for validation but may be needed to show policies are met. 'All relevant applications'
+  is the discretionary branch. The lawful development and amendment contents come from the 'Guidance on
+  validation requirements by application type' (pages 58-60). Affordable housing, CMP, photographs, statement
+  of community engagement, sustainable design and open space sections have their own files.
 review-status: unverified
 field-status: {}
