@@ -1,9 +1,9 @@
-"""Build supabase/seed_council_domains.sql: which email domains count as staff of which council.
+"""Build supabase/migrations/20261207000100_council_domains.sql: which email domains count as staff of which council.
 
 Run:  python scripts/build_council_domains.py
 
 "Council confirmed" is only accepted from an account whose confirmed email address is at the
-council's own domain (see supabase/schema.sql). This script makes a first list from the web
+council's own domain (see supabase/migrations/20261207000000_accounts.sql). This script makes a first list from the web
 address of each council's own validation list, e.g. www.camden.gov.uk -> camden.gov.uk.
 
   * Only .gov.uk domains are used. Lists hosted elsewhere (cloud storage, consultation portals,
@@ -13,14 +13,14 @@ address of each council's own validation list, e.g. www.camden.gov.uk -> camden.
     another's list) is written out but commented out, so a maintainer decides. Enabling it lets
     staff at that domain confirm every council it is listed for.
 
-Paste the output into Supabase's SQL editor after schema.sql. It is safe to run again.
+Supabase applies it after the accounts migration. It is safe to run again.
 """
 
 from urllib.parse import urlparse
 
 from common import DATA, ROOT, SPEC, load_yaml, read_csv
 
-OUT = ROOT / "supabase" / "seed_council_domains.sql"
+OUT = ROOT / "supabase" / "migrations" / "20261207000100_council_domains.sql"
 SECOND_LEVEL = ("gov.uk", "org.uk", "co.uk", "ac.uk", "nhs.uk")
 
 

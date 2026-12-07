@@ -1,4 +1,4 @@
--- A minimal stand-in for Supabase's auth system, for testing supabase/schema.sql on plain Postgres.
+-- A minimal stand-in for Supabase's auth system, for testing the accounts migration on plain Postgres.
 -- Not used in Supabase itself (Supabase already has all of this).
 --
 -- It copies what matters for the rules:
@@ -6,7 +6,7 @@
 --   * auth.users, and auth.uid() / auth.jwt(), which read the login token's claims from the
 --     'request.jwt.claims' setting, as Supabase's API layer does after checking the token's signature;
 --   * Supabase's default grants: every new table, sequence and function in public is open to anon,
---     authenticated and service_role, so the tests prove that schema.sql locks them down again.
+--     authenticated and service_role, so the tests prove that the migration locks them down again.
 
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;

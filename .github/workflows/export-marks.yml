@@ -1,0 +1,84 @@
+# Every night, copy the checks people made while signed in (the accounts database, Supabase) into
+# a pull request. Nothing is published until a maintainer merges that pull request.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions), see supabase/README.md:
+#   SUPABASE_URL                 https://<project>.supabase.co
+#   SUPABASE_SERVICE_ROLE_KEY    the service role key (never put it anywhere else)
+# Until they are set this job does nothing.
+#
+# Only one export pull request is open at a time: while one is waiting, new checks stay in the
+# database and go into the next one. Pull requests opened with the built-in token don't start the
+# other checks; add a REVIEW_BOT_TOKEN secret (as for apply-reviews) if main needs them to pass.
+name: export-marks
+on:
+  schedule:
+    - cron: "23 3 * * *"   # 03:23 UTC every day
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+concurrency:
+  group: export-marks
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GH_TOKEN: ${{ secrets.REVIEW_BOT_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.REVIEW_BOT_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      - name: Is there anything to do?
+        id: ready
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "The accounts database isn't set up yet (no SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY secrets)."
+            echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          open=$(gh api "repos/${{ github.repository }}/issues?labels=accounts-export&state=open" --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "An export pull request is still open; new checks will go into the next one."
+            echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Copy the checks into reviews/pending
+        id: export
+        if: steps.ready.outputs.go == 'yes'
+        run: python scripts/export_marks.py
+
+      - name: Apply them, check, and open a pull request
+        if: steps.export.outputs.file != ''
+        env:
+          FILE: ${{ steps.export.outputs.file }}
+        run: |
+          python scripts/apply_reviews.py --from-accounts --summary marks.json
+          python scripts/check.py
+          branch="accounts/${FILE%.yaml}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -A specification data reviews
+          git commit -m "Checks from signed-in accounts ($FILE)"
+          git push -u origin "$branch"
+          summary=$(python -c "import json;s=json.load(open('marks.json'));print(f\"{s['cells']} cell(s) across {len(s['councils'])} council(s): {', '.join(s['councils'])}. Statuses: {', '.join(s['statuses'])}.\")")
+          body=$(printf '%s\n\n%s\n\n%s\n%s\n' \
+            "Checks people made while signed in, copied from the accounts database. $summary" \
+            "Every mark carries the sign-in account it came from (\`account\`), and the full batch is kept in \`reviews/applied/$FILE\`. Council statuses were only accepted from staff signed in with that council's own email domain." \
+            "**Merge** to publish them. **Close** to drop the whole batch." \
+            "To drop one person's checks first: \`python scripts/revert_user.py --account <id> --by <you> --reason <why>\` on this branch.")
+          number=$(gh api "repos/${{ github.repository }}/pulls" -f title="Checks from signed-in accounts ($FILE)" \
+            -f head="$branch" -f base="${{ github.event.repository.default_branch }}" -f body="$body" --jq .number)
+          gh label create accounts-export --color 0E8A16 --description "Checks exported from the accounts database" --force
+          gh api "repos/${{ github.repository }}/issues/$number/labels" -f "labels[]=accounts-export" > /dev/null
+          echo "Opened pull request #$number"
+          # Only now record them as exported, so a failure above leaves them for tomorrow.
+          python scripts/export_marks.py --confirm "reviews/applied/$FILE"

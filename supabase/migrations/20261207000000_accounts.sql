@@ -1,7 +1,9 @@
 -- open-validation: accounts and cell checks (Supabase / Postgres)
 --
--- Paste this whole file into Supabase's SQL editor and run it once. It is safe to run again:
--- it only creates what is missing and replaces the functions and policies.
+-- Supabase applies this automatically through its GitHub link (supabase/README.md), or you can
+-- paste the whole file into Supabase's SQL editor and run it. It is safe to run again: it only
+-- creates what is missing and replaces the functions and policies. Once it has been applied, make
+-- later changes as NEW files in supabase/migrations/ (a migration only ever runs once).
 --
 -- The rules live HERE, in the database, not in the web page. Anything in a browser can be changed
 -- by the person using it, so the database never trusts the page about who someone is:
@@ -106,7 +108,7 @@ create trigger terms_before_insert before insert on public.terms_acceptances
 
 -- ---------------------------------------------------------------------------------------------
 -- Council email domains: which email domains count as staff of which council.
--- Filled from supabase/seed_council_domains.sql; maintainers add or correct rows by hand.
+-- Filled by the next migration (_council_domains.sql); maintainers add or correct rows by hand.
 -- 'shared' marks a domain used by more than one council (e.g. a shared planning service).
 -- ---------------------------------------------------------------------------------------------
 create table if not exists public.council_domains (
@@ -228,14 +230,15 @@ begin
   end if;
 
   -- Speed limits. Going over one doesn't throw the check away (that would also undo the suspension):
-  -- it is kept but held, and the account is suspended or banned.
+  -- it is kept but held, and the account is suspended or banned. Checks already held don't count
+  -- (they have been dealt with), so an account whose suspension is lifted starts afresh.
   select count(*) filter (where created_at > now() - interval '1 minute'),
          count(*) filter (where created_at > now() - interval '1 hour'),
          count(*) filter (where created_at > now() - interval '1 day')
     into n_min, n_hour, n_day
-    from public.marks where user_id = uid and created_at > now() - interval '1 day';
+    from public.marks where user_id = uid and not held and created_at > now() - interval '1 day';
   select count(distinct lpa) into n_councils from (
-    select lpa from public.marks where user_id = uid and created_at > now() - interval '1 hour'
+    select lpa from public.marks where user_id = uid and not held and created_at > now() - interval '1 hour'
     union select new.lpa) c;
   reason := case
     when n_min + 1 > public.setting_int('limit_per_minute') then 'more than ' || public.setting_int('limit_per_minute') || ' checks in a minute'
@@ -272,6 +275,17 @@ language plpgsql security definer set search_path = public as
 $$ declare n integer;
 begin
   update public.marks set held = true, held_reason = p_reason where user_id = p_user and exported_at is null;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Hold particular checks the export found it could not use (for example the cell is now empty),
+-- so one bad check never blocks the others. The reason is kept for the maintainer.
+create or replace function public.hold_marks(p_ids bigint[], p_reason text) returns integer
+language plpgsql security definer set search_path = public as
+$$ declare n integer;
+begin
+  update public.marks set held = true, held_reason = p_reason where id = any (p_ids) and exported_at is null;
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -356,5 +370,5 @@ grant execute on function public.setting_int(text), public.current_email_domain(
 
 -- Maintainer tools: service role only.
 grant execute on function public.suspend_account(uuid, text), public.lift_suspension(uuid, text),
-                          public.hold_user_marks(uuid, text), public.release_user_marks(uuid),
-                          public.mark_exported(bigint[]) to service_role;
+                          public.hold_user_marks(uuid, text), public.hold_marks(bigint[], text),
+                          public.release_user_marks(uuid), public.mark_exported(bigint[]) to service_role;

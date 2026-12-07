@@ -1,4 +1,4 @@
-"""Attack tests for supabase/schema.sql.
+"""Attack tests for the accounts database (supabase/migrations/).
 
 Each test acts as somebody (not signed in, a volunteer, council staff, an attacker, the GitHub
 job) and checks that the database does exactly what the rules say: allows it, refuses it, or
@@ -8,7 +8,7 @@ Run against a throwaway Postgres you are a superuser of (it creates and drops it
 
     PGHOST=/var/run/postgresql PGUSER=postgres python3 supabase/tests/run_security_tests.py
 
-It loads supabase/tests/auth_stub.sql (a stand-in for Supabase's login system), then schema.sql.
+It loads supabase/tests/auth_stub.sql (a stand-in for Supabase's login system), then the accounts migration.
 What it can't test: that Supabase rejects a forged or altered login token. That check happens in
 Supabase's API layer before a request reaches the database; here the token's contents are taken
 as already checked, exactly as the database sees them in Supabase.
@@ -23,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 STUB = HERE / "auth_stub.sql"
 import os
-SCHEMA = Path(os.environ.get("OV_SCHEMA", HERE.parent / "schema.sql"))
+SCHEMA = Path(os.environ.get("OV_SCHEMA", HERE.parent / "migrations" / "20261207000000_accounts.sql"))
 
 USERS = {  # name: (email, confirmed)
     "A": ("alice@example.com", True),       # volunteer
@@ -172,7 +172,8 @@ def main():
 
     # --- Maintainer tools ------------------------------------------------------------------------
     for fn in (f"public.lift_suspension('{IDS['A']}', 'me')", f"public.suspend_account('{IDS['B']}', 'x')",
-               f"public.hold_user_marks('{IDS['B']}', 'x')", "public.mark_exported(array[1,2,3]::bigint[])"):
+               f"public.hold_user_marks('{IDS['B']}', 'x')", "public.mark_exported(array[1,2,3]::bigint[])",
+               "public.hold_marks(array[1]::bigint[], 'x')"):
         check(f"a volunteer can't run {fn.split('(')[0]}", db, "A", f"select {fn};", False, "permission denied")
     check("a volunteer can't change the limits", db, "A",
           "update public.settings set value = '100000' where key = 'limit_per_minute';", False, "permission denied")
@@ -207,8 +208,17 @@ def main():
           "select count(*) from public.marks where held and exported_at is not null;", True, output="0")
     check("a maintainer can lift a ban", db, "service", f"select public.lift_suspension('{IDS['F']}', 'maintainer');", True)
     check("...and the account can add checks again", db, "F", mark(), True)
+    check("...which are not held (its old held checks don't count towards the limits)", db, None,
+          f"select held from public.marks where user_id = '{IDS['F']}' order by id desc limit 1;", True, output="f")
+    check("the job can hold one check it can't use", db, "service",
+          f"select public.hold_marks(array_agg(id), 'cell is empty') from public.marks "
+          f"where user_id = '{IDS['F']}' and exported_at is null and not held;", True, output="1")
+    check("...and that check is never exported", db, "service",
+          f"select public.mark_exported(array_agg(id)) from public.marks where user_id = '{IDS['F']}';",
+          True, output="0")
 
-    subprocess.run(["dropdb", "--if-exists", db], capture_output=True)
+    if not os.environ.get("OV_KEEP_DB"):
+        subprocess.run(["dropdb", "--if-exists", db], capture_output=True)
 
     width = max(len(n) for _, n, _ in results)
     for passed, name, detail in results:
