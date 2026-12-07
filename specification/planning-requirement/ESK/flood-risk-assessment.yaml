@@ -1,20 +1,136 @@
 reference: flood-risk-assessment
 local-authority: ESK
 required-if:
-  site:
-    in:
-    - flood-risk-zone
-    description: The site is in an area at risk of flooding.
-source-url: https://www.eastsuffolk.gov.uk/sites/default/files/2025-12/Local%20Validation%20Guidance%20Chapter%2012.pdf
-source-text: 'Full planning: A Flood Risk Assessment and Flood Risk Sequential and Exception Test Assessment
-  will be required for all residential proposals within areas at risk of flooding.
-
-
-  Variation of condition s73: must include a Flood Risk Assessment. outbuilding into sleeping accommodation
-  and the property/site is in Area at Risk of fluvial or tidal Flooding (i.e.'
+  any:
+  - site:
+      in:
+      - flood-risk-zone
+      description: Every application in Flood Zone 2 or 3, of all sizes.
+  - condition:
+      field: site-area-residential
+      operator: '>'
+      value: 1
+      description: Any application elsewhere with a site area greater than 1 hectare.
+  - condition:
+      field: site-area-non-residential
+      operator: '>'
+      value: 1
+      description: Any application elsewhere with a site area greater than 1 hectare.
+  - all:
+    - any:
+      - condition:
+          field: new-build
+          value: true
+          description: New buildings.
+      - condition:
+          field: footprint-increase
+          value: true
+          description: Significant extensions.
+      - condition:
+          field: involves-change-of-use
+          value: true
+          description: Changes of use.
+    - any:
+      - site:
+          in:
+          - flood-risk-zone
+          description: Within the floodplain.
+      - condition:
+          field: near-watercourse
+          value: true
+          description: Adjacent to a Main River.
+  - all:
+    - condition:
+        field: engineering-operations
+        value: true
+        description: Engineering operations that raise the level of land or significantly increase surface
+          water run-off to non-mains sewer systems such as watercourses and soakaways.
+    - discretionary
+  - condition:
+      field: basement
+      value: true
+      description: Development in basements and on lowered ground levels.
+  - all:
+    - condition:
+        field: more-vulnerable-use-change
+        value: true
+        description: Development or change of use to a more vulnerable class (e.g. dwellings, hospitals,
+          residential institutions, educational establishments, holiday caravans and camping).
+    - site:
+        in:
+        - groundwater-flood-risk
+        - surface-water-flood-risk
+        description: Subject to land, groundwater, sewer or canal flooding.
+  - condition:
+      field: adjoins-undrained-road
+      value: true
+      description: Sites adjacent to roads with no drainage.
+  - site:
+      in:
+      - future-flood-risk
+      description: Within the flood zones identified in the East Suffolk Strategic Flood Risk Assessment
+        (SFRA), which allow for climate change.
+source-url: https://www.eastsuffolk.gov.uk/sites/default/files/2025-10/Local%20Validation%20List.pdf
+policy: Suffolk Coastal Local Plan SCLP9.5, SCLP9.6, SCLP9.7; Waveney Local Plan WLP8.24
+source-text: 'When required to validate an application: For every application in Flood Zones 2 or 3 (of
+  all sizes from a small addition on a house or in its garden, up to and including Major development schemes),
+  For any application elsewhere with a site area greater than 1 Hectare, All new buildings, significant
+  extensions and changes of use within the floodplain or adjacent to a Main River, Engineering operations
+  that involve raising the level of land or significantly increasing surface water run-off to nonmains
+  sewer systems such as watercourses and soakaways. Development in basements and on lowered ground levels
+  Development or changes of use to a more vulnerable class that may be subject to land, groundwater, sewer
+  or canal flooding). Such uses include but are not limited to new dwellings/residential, hospitals, residential
+  institutions, educational establishments, health services, holiday or short-let caravans and camping…..etc
+  Sites adjacent to roads with no drainage –(also see Sustainable Drainage Strategy) Any development proposals
+  within the flood zones identified in the Strategic Flood Risk Assessment (SFRA). ... For most developments,
+  this assessment should include existing and proposed surface water drainage arrangements, although for
+  larger developments the requirements of a site-specific Sustainable Drainage Strategy should be agreed
+  at pre-application stage.'
+must-include:
+- item: The risks of all forms of flooding to and from the development and how they will be managed, taking
+    climate change into account
+  level: should
+- item: Existing and proposed surface water drainage arrangements (for most developments)
+  level: should
+- item: The 2008 SFRA flood extents considered for the River Waveney, Wrentham, Tin River, Alde (west
+    of the A12) and Minsmere (west of Middleton)
+  level: must
+  required-if: discretionary
+- item: A Flood Risk Sequential Test for vulnerable uses in Flood Zone 2 or 3 (major and non-major), unless
+    the site was allocated and tested at plan making, is at low risk from all sources, or the development
+    is exempt (householder, small non-residential extensions under 250 sq m, most changes of use)
+  level: must
+  required-if:
+    all:
+    - site:
+        in:
+        - flood-risk-zone
+        description: The site is within Flood Zone 2 or 3.
+    - condition:
+        field: more-vulnerable-use-change
+        value: true
+        description: A 'vulnerable use' development, as defined in the Flood Risk Assessment section.
+  source-text: 'In addition to a Flood Risk Assessment, a Flood Risk Sequential Test will be required
+    for ‘vulnerable use'' developments (see Flood Risk Assessment, requirements) meeting the following:
+    If the application site is within flood zones 2 or 3,'
+- item: A Flood Risk Exception Test where the sequential test shows no alternative site and the development
+    is highly vulnerable in Flood Zone 2, essential infrastructure in Flood Zone 3a or 3b, or more vulnerable
+    in Flood Zone 3a
+  level: must
+  required-if:
+    site:
+      in:
+      - flood-risk-zone
+      description: Flood Zone 2, 3a or 3b.
+  source-text: 'A Flood Risk Exception Test will be required if the sequential tests shows that it isn’t
+    possible to use an alternative site and the development is: Highly vulnerable and in flood zone 2,
+    Essential infrastructure in flood zone 3a or 3b, More vulnerable in flood zone 3a'
 confidence: medium
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Audit (wrong_app_type):
-  2.32 applies by location, including Householder (e.g. converting an outbuilding into sleeping accommodation
-  in a flood risk area).'
+notes: From the East Suffolk Local Validation List 2024 (agreed for adoption 8 April 2024, in effect 1
+  May 2024; website links updated 19 January 2025), sections 2.32 (pages 72-75) and 2.33 (pages 76-77,
+  Flood Risk Sequential and Exception Tests, recorded as a must-include item). 'Significantly increasing'
+  run-off needs judgement, so the engineering operations branch is discretionary. The April 2018 SFRA
+  lacks climate change modelling for some watercourses, so the 2008 SFRA extents must also be considered
+  for the River Waveney, Wrentham, Tin River, Alde (west of the A12) and Minsmere (west of Middleton).
 review-status: unverified
 field-status: {}
