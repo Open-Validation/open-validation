@@ -141,6 +141,8 @@ pull request with the result. The account id is the `account` on their marks.
 
 ## Privacy
 
+The public privacy policy is [`PRIVACY.md`](../PRIVACY.md); keep it in step with this section.
+
 The database holds each checker's email address and the checks they made. Email addresses are
 never published or exported. With each check, the data shows the checker's chosen name and the
 first 8 characters of their account id. Council confirmations also show the domain of the
