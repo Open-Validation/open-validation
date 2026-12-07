@@ -23,7 +23,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 STUB = HERE / "auth_stub.sql"
 import os
-SCHEMA = Path(os.environ.get("OV_SCHEMA", HERE.parent / "migrations" / "20261207000000_accounts.sql"))
+MIGRATIONS = HERE.parent / "migrations"
+# Every migration except the council domain list (the tests add their own domains).
+SCHEMAS = ([Path(os.environ["OV_SCHEMA"])] if os.environ.get("OV_SCHEMA") else
+           [f for f in sorted(MIGRATIONS.glob("*.sql")) if "council_domains" not in f.name])
 
 USERS = {  # name: (email, confirmed)
     "A": ("alice@example.com", True),       # volunteer
@@ -76,7 +79,7 @@ def check(name, db, who, sql, expect_ok, contains=None, output=None):
 def fresh_db(name):
     subprocess.run(["dropdb", "--if-exists", name], capture_output=True)
     subprocess.run(["createdb", name], check=True)
-    for f in (STUB, SCHEMA):
+    for f in (STUB, *SCHEMAS):
         p = subprocess.run(["psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", name, "-f", str(f)],
                            capture_output=True, text=True)
         if p.returncode:
@@ -103,6 +106,9 @@ def main():
     check("anon can't read checks", db, "anon", "select count(*) from public.marks;", False, "permission denied")
     check("anon can read the council email domains", db, "anon",
           "select count(*) from public.council_domains;", True, output="2")
+    for fn in ("setting_int('limit_per_day')", "current_email_domain()", "is_council_domain('CMD', 'camden.gov.uk')"):
+        check(f"a volunteer can't call the helper {fn.split('(')[0]} directly", db, "A",
+              f"select public.{fn};", False, "permission denied")
     check("a token for an account that doesn't exist can't add checks", db, "ghost", mark(), False, "no profile")
 
     # --- Normal use --------------------------------------------------------------------------

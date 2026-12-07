@@ -96,7 +96,7 @@ def cell_hash(value):
     """First 8 characters of the SHA-1 of the value written as JSON.
     (Dates are written as text, so 2022-05-01 and '2022-05-01' hash the same.)"""
     text = json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
-    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+    return hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]  # change fingerprint, not security
 
 
 def lowest(statuses):

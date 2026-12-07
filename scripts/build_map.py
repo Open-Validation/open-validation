@@ -140,9 +140,10 @@ def read_gpkg(path):
     """Features from a GeoPackage as GeoJSON-like dicts (coordinates in the file's own system)."""
     db = sqlite3.connect(str(path))
     table, geom_col = db.execute("SELECT table_name, column_name FROM gpkg_geometry_columns").fetchone()
-    cols = [r[1] for r in db.execute(f"PRAGMA table_info('{table}')")]
+    quoted = '"' + str(table).replace('"', '""') + '"'   # table name comes from the file: quote it safely
+    cols = [r[1] for r in db.execute(f"PRAGMA table_info({quoted})")]
     features = []
-    for row in db.execute(f"SELECT * FROM '{table}'"):
+    for row in db.execute(f"SELECT * FROM {quoted}"):  # nosec B608: name quoted above
         rec = dict(zip(cols, row))
         blob = rec.pop(geom_col)
         if not blob:

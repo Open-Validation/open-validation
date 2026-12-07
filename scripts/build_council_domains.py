@@ -16,6 +16,7 @@ address of each council's own validation list, e.g. www.camden.gov.uk -> camden.
 Supabase applies it after the accounts migration. It is safe to run again.
 """
 
+import re
 from urllib.parse import urlparse
 
 from common import DATA, ROOT, SPEC, load_yaml, read_csv
@@ -53,6 +54,9 @@ def main():
              "-- staff at that domain really work for that council.", ""]
     single = [(c, d) for c, ds in sorted(by_council.items()) for d in ds if len(uses[d]) == 1]
     shared = [(c, d) for c, ds in sorted(by_council.items()) for d in ds if len(uses[d]) > 1]
+    for c, d in single + shared:   # these go into SQL, so allow only plain codes and domain names
+        if not re.fullmatch(r"[A-Z0-9]+", c) or not re.fullmatch(r"[a-z0-9.-]+", d):
+            raise SystemExit(f"unexpected council code or domain: {c!r} {d!r}")
     lines.append("insert into public.council_domains (lpa, domain) values")
     lines.append(",\n".join(f"  ('{c}', '{d}')" for c, d in single))
     lines.append("on conflict (lpa, domain) do nothing;")
@@ -60,7 +64,7 @@ def main():
     lines.append(f"-- {len(shared)} shared domains (not enabled):")
     for c, d in shared:
         others = ", ".join(x for x in uses[d] if x != c)
-        lines.append(f"-- insert into public.council_domains (lpa, domain, shared) values ('{c}', '{d}', true) "
+        lines.append(f"-- insert into public.council_domains (lpa, domain, shared) values ('{c}', '{d}', true) "  # nosec B608: values checked above
                      f"on conflict do nothing;  -- also used for {others}")
     missing = [c for c, ds in sorted(by_council.items()) if not ds]
     lines.append("")
