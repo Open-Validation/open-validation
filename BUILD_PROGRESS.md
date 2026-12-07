@@ -154,3 +154,23 @@ YAML anchors (the writer and check.py now prevent them).
 
 Blocked by the councils' own bot checks or logins (need a manual download): HOR LEE MOL TUN TON
 MAI GOS NEW IOW WOI SUR SWL LBH ARU EAS STN CHI LEW WBK, plus BNH's other checklists.
+
+### 2026-12-07: 62 councils rewritten from the research pack, currency check, fire statement fix
+The research pack (official downloads supplied from each council's site) let helpers rewrite 62
+councils, quoting each list word for word. Every quote was checked automatically against the
+downloaded text. Done: ARU BAI BBD BDF BDG BIR BNE BRE BRW BST BUN CBF CHI CLD CMD COT DEB DNC DNPA
+ENF ENPA ERY ESK EST EXE FEN FOE GOS GRY HAS HMF IOW KEN LBH LEE LEW NDE NEL NEW NFK NHE NLN NSM
+PDNPA PRE ROC SHA SHO SND STN STY SUR SWL TOR TRF TUN UTT WBK WDE WIL WOX YDNPA. (Some of these
+landed in the "WIP" commits rather than a commit naming the council.)
+
+A currency check then compared every council's list with the newest one on its website. Newer lists
+found for NLN, HAS, BDF, NEL and YDNPA were used. Sites that refused automated checks are in
+COUNCILS_TO_VISIT.md section 2, so they can be checked by hand.
+
+Fire statement fix: the national rule was encoded for outline and section 73 applications too, but
+national guidance (PPG 'Fire safety and high-rise residential buildings', paragraphs 009-010) exempts
+them. 57 councils' national branches were corrected. CBF, DNPA and TRF follow their own lists'
+wording. London Plan "all major development" branches are unchanged.
+
+COUNCILS_TO_VISIT.md now has four parts: the 18 councils the pack couldn't supply (with the reason
+for each), lists to check by hand, missing supporting documents, and done councils worth a quick look.

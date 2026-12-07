@@ -1,23 +1,68 @@
 reference: flood-risk-assessment
 local-authority: LBH
 required-if:
-  any:
-  - site:
+  all:
+  - application-type:
       in:
-      - flood-risk-zone
-      description: The development is in Flood Zone 2, 3a or 3b.
-  - discretionary
+      - full
+      - hh
+      - s73
+      - outline
+  - any:
+    - site:
+        in:
+        - flood-risk-zone
+        description: Flood Zone 2, 3a or 3b.
+    - condition:
+        field: site-area-residential
+        operator: '>'
+        value: 0.5
+        description: 'Flood Zone 1: residential site greater than 0.5 hectare.'
+    - condition:
+        field: dwelling-count
+        operator: '>='
+        value: 10
+        description: 'Flood Zone 1: 10 dwellings or more.'
+    - condition:
+        field: site-area-non-residential
+        operator: '>'
+        value: 1
+        description: 'Flood Zone 1: commercial site greater than 1 hectare.'
+    - condition:
+        field: floorspace-non-residential
+        operator: '>'
+        value: 1000
+        description: 'Flood Zone 1: more than 1000m2 of commercial floorspace.'
+    - site:
+        in:
+        - critical-drainage-area
+        description: Site with a critical drainage problem.
+    - site:
+        in:
+        - surface-water-flood-risk
+        - groundwater-flood-risk
+        description: Evidence of risk from other sources (surface run-off, groundwater, sewer) identified
+          in the Lambeth SFRA or LFRMS.
 source-url: https://www.lambeth.gov.uk/sites/default/files/2025-12/Local_Information_Requirements_2024.pdf
-source-text: All development proposals in Flood Zone 2
+policy: Lambeth Local Plan (2021) EN5; London Plan (2021) SI 12
+source-text: 'All development proposals in Flood Zone 2 (medium probability of flooding), Flood Zone 3a
+  (high probability of flooding) and Flood Zone 3b (land at highest risk of flooding) ... A site-specific
+  flood risk assessment should demonstrate:'
 must-include:
-- item: A sequential test, for sites at high or medium risk of surface water flooding or in Flood Zones
-    2, 3a and 3b
-  level: must
-  source-text: Sequential testing will be required for sites in high and/or medium risk of flooding from
-    surface water (as per the Environment Agency's surface water flood maps) or for all developments within
-    Flood Zones 2, 3a and 3b in accordance with Annex 5 of the Lambeth Local Plan.
-confidence: medium
-notes: 'Audit (wrong_trigger): LIR 34 applies to all development in Flood Zone 2, plus Zones 3a/3b and
-  certain Zone 1 sites (shown as officer discretion). It also applies to householder schemes.'
+- item: Whether the development is likely to be affected by current or future flooding from any source
+  level: should
+- item: Whether it will increase flood risk elsewhere
+  level: should
+- item: Whether the measures proposed to deal with these effects and risks are appropriate
+  level: should
+- item: Evidence for the Sequential Test and, where applicable, the Exception Test
+  level: should
+- item: An allowance for climate change
+  level: should
+confidence: high
+notes: From Lambeth's Local Information Requirements (the Local List) 2024 (issued December 2024), LIR
+  34 (Flood Risk Assessment), page 36-37. The Table 2 matrix (page 79) marks it (X) for full, householder,
+  s73 and outline. Sequential testing is also needed for sites at high/medium surface water risk (Annex
+  5 of the Local Plan).
 review-status: unverified
 field-status: {}

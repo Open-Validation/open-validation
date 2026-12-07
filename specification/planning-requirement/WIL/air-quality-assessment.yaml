@@ -2,15 +2,69 @@ reference: air-quality-assessment
 local-authority: WIL
 required-if:
   any:
-  - site:
+  - all:
+    - application-type:
+        in:
+        - full
+        - change-of-use
+        - technical-details-consent
+        - outline
+    - any:
+      - site:
+          in:
+          - air-quality-management-area
+          description: The site is in an Air Quality Management Area (AQMA).
+      - all:
+        - condition:
+            field: dwelling-count
+            operator: '>='
+            value: 100
+            description: Residential development of 100 dwellings or more.
+        - condition:
+            field: settlement-with-aqma
+            value: true
+            description: The site is in a settlement with an AQMA.
+      - all:
+        - condition:
+            field: floorspace-non-residential
+            operator: '>'
+            value: 0
+            description: Industrial or commercial development.
+        - condition:
+            field: settlement-with-aqma
+            value: true
+            description: The site is in a settlement with an AQMA.
+        - discretionary
+      - all:
+        - ref: major-development
+        - condition:
+            field: eia-development
+            value: true
+            description: The application requires an Environmental Impact Assessment.
+  - application-type:
       in:
-      - air-quality-management-area
-      description: The proposal is in an Air Quality Management Area.
-  - discretionary
+      - mineral-app
+      - mineral-extraction
+      - waste-dev
 source-url: https://www.wiltshire.gov.uk/media/17833/Local-Validation-Checklist-from-1-Sept-2025/pdf/Local_Validation_Checklist_1_Sept_2025.pdf?m=1755190377417
-source-text: 'Air Quality Assessment When required: All proposals in an Air Quality Management Area (AQMA).'
+source-text: All proposals in an Air Quality Management Area (AQMA). ... Residential developments of 100
+  dwellings or more in settlements with an AQMA. ... Industrial/commercial developments in settlements
+  with an AQMA that could adversely affect air quality. ... Major applications that require an Environmental
+  Impact Assessment. ... All minerals and waste applications. ... An air quality assessment that evaluates
+  the anticipated changes in air quality and exposure to air pollutants due to a proposed development
+  and identifies appropriate mitigation measures.
+must-include:
+- item: Anticipated changes in air quality and exposure to air pollutants due to the development
+  level: must
+- item: Appropriate mitigation measures
+  level: must
 confidence: medium
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Audit (wrong_trigger):
-  the source also covers large residential schemes and minerals/waste (shown as officer discretion).'
+notes: Full p. 18, Outline (Local Requirements). Industrial or commercial development in a settlement
+  with an AQMA is discretionary where it 'could adversely affect air quality'. Minerals and waste applications
+  are in the Full checklist (Wiltshire is the minerals and waste planning authority); the waste and minerals
+  application types are used. New field settlement-with-aqma (a settlement containing an AQMA). Change
+  of use is included with full permission because the Full checklist (p. 12) covers changes of use; technical
+  details consent is included because the PiP section (p. 80) says such applications 'are subject to the
+  same validation process and requirements as a standard Full Planning Permission'.
 review-status: unverified
 field-status: {}

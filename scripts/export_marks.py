@@ -43,6 +43,8 @@ class Supabase:
     """The few calls we need from Supabase's REST API, made with the service role key."""
 
     def __init__(self, url, key):
+        if not url.startswith("https://"):
+            raise SystemExit("SUPABASE_URL must start with https://")
         self.url = url.rstrip("/")
         self.headers = {"apikey": key, "Content-Type": "application/json", "Accept": "application/json"}
         if not key.startswith("sb_"):   # an older JWT-style service_role key also goes here
@@ -51,7 +53,7 @@ class Supabase:
     def _call(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method, headers=self.headers)
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:  # https checked in __init__  # nosec B310
             text = r.read().decode()
         return json.loads(text) if text else None
 

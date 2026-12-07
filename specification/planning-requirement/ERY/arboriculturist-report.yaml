@@ -1,16 +1,136 @@
 reference: arboriculturist-report
 local-authority: ERY
 required-if:
-  condition:
-    field: trees-on-or-near-site
-    value: true
-    description: Works within 15m of a tree with a trunk diameter of 75mm or more.
-source-url: https://www.eastriding.gov.uk/download/validation-checklist/
-source-text: '7.2 of BS5837: 2005 ‘Trees in Relation to Construction – Recommendations’ (September 2005)).'
-confidence: low
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Audit (wrong_trigger):
-  the workbook''s excerpt is a BS5837 footnote. From the audit: Item R tree survey for works within 15m
-  of a tree with a diameter of 75mm or more (named in the householder guidance). The audit couldn''t read
-  this council''s list, so its contents weren''t checked.'
+  any:
+  - all:
+    - application-type:
+        in:
+        - hh
+        - full
+        - outline
+        - reserved-matters
+        - change-of-use
+    - any:
+      - condition:
+          field: distance-to-tree
+          operator: <=
+          value: 15
+          description: Development within 15m of the stem of a tree with a stem diameter (d.b.h.) of 75mm
+            or above measured at 1.5m above ground level, on or adjacent to the application site.
+      - site:
+          in:
+          - tree-preservation-zone
+          description: A tree on the site that is subject to a TPO.
+      - all:
+        - site:
+            in:
+            - conservation-area
+            description: Development in a Conservation Area.
+        - condition:
+            field: trees-on-or-near-site
+            value: true
+            description: There are trees on site.
+  - all:
+    - application-type:
+        in:
+        - advertising
+    - condition:
+        field: freestanding-advert
+        value: true
+        description: A proposed free-standing sign that may affect the trees.
+    - any:
+      - condition:
+          field: distance-to-tree
+          operator: <=
+          value: 15
+          description: Development within 15m of the stem of a tree with a stem diameter (d.b.h.) of 75mm
+            or above measured at 1.5m above ground level, on or adjacent to the application site.
+      - site:
+          in:
+          - tree-preservation-zone
+          description: A tree on the site that is subject to a TPO.
+      - all:
+        - site:
+            in:
+            - conservation-area
+            description: Development in a Conservation Area.
+        - condition:
+            field: trees-on-or-near-site
+            value: true
+            description: There are trees on site.
+source-url: https://downloads.eastriding.org.uk/corporate/pages/applying-for-planning-permission-and-prior-approvals/Validation%20Checklist%202025.pdf
+policy: Policy ENV2 of the East Riding Local Plan; NPPF Section 15
+source-text: 'All development within 15m of the stem of a tree with a stem diameter (d.b.h.) of 75mm or
+  above measured at 1.5m above ground level on or adjacent to the application site ... Development where
+  there is a tree on the site that is subject to a TPO ... Development in a Conservation Area where there
+  are trees on site ... Tree Surveys should include: ... The extent of root protection areas (at 12 times
+  d.b.h.)for safeguarding, plus construction space, ... When the tree survey shows that there are BS Category
+  A and or B trees on the site, or on adjoining land, and where the proposal could impact on them, ...
+  (an Arboricultural Impact Assessment), ... (a Method Statement), and, ... For development where there
+  is a tree on the site subject to a TPO that a proposed free-standing sign may affect'
+must-include:
+- item: Tree survey plotted at 1:200 showing the location and crown spread of all trees on and adjacent
+    to the site in relation to the proposal
+  level: must
+- item: The extent of root protection areas (12 times d.b.h.) plus construction space
+  level: must
+  required-if:
+    any:
+    - site:
+        in:
+        - tree-preservation-zone
+        description: TPO.
+    - site:
+        in:
+        - conservation-area
+        description: Conservation Area.
+- item: A table of BS5837 Table 1 retention categories (A, B, C or U) for each tree
+  level: must
+  required-if:
+    any:
+    - site:
+        in:
+        - tree-preservation-zone
+        description: TPO.
+    - site:
+        in:
+        - conservation-area
+        description: Conservation Area.
+- item: An Arboricultural Impact Assessment of the direct and indirect effects on trees
+  level: must
+  required-if:
+    condition:
+      field: category-a-b-trees-affected
+      value: true
+      description: The tree survey shows BS Category A or B trees on the site or adjoining land that the
+        proposal could impact (removal, pruning or protection during construction).
+- item: A Method Statement for work within the root protection area of, or with potential to damage, a
+    retained tree
+  level: must
+  required-if:
+    condition:
+      field: category-a-b-trees-affected
+      value: true
+      description: Category A or B trees could be affected.
+- item: A landscaping/mitigation scheme (BS5837 paragraph 5.6)
+  level: must
+  required-if:
+    condition:
+      field: category-a-b-trees-affected
+      value: true
+      description: Category A or B trees could be affected.
+- item: Protective fencing proposals in accordance with BS 5837:2012
+  level: should
+confidence: high
+notes: 'East Riding ''Validation Checklist 2025'' (April 2025). Part One (national, pages 7-16) and Part
+  Two (local, pages 17-34) give the triggers; Part Three (pages 35-84) has per-type checklists: 1 householder
+  extensions, 2 larger home extension prior approval, 3 householder walls/gates/fences, 4 householder
+  access/dropped kerb, 5 full, 6 outline (all matters reserved), 7 reserved matters, 8 variation of condition,
+  9 permission in principle, 10 advertisement consent, 11 listed building consent, 12 shop fronts, 13
+  rural workers dwelling, 14 rural barn conversions, 15 replacement dwelling (checklists 12-15 are full
+  applications). Part Two table, pages 32-33: ''Tree Survey'' and ''Arboricultural Assessment'' combined
+  here (the assessment parts apply when category A or B trees could be affected). Listed in checklists
+  1, 3, 4 (access: conservation area trees ''that may be affected''), 5, 6, 7, 13, 14 and 15, and in 10
+  (advertisement consent) only for trees a proposed free-standing sign may affect.'
 review-status: unverified
 field-status: {}

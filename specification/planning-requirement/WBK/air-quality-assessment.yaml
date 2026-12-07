@@ -2,15 +2,88 @@ reference: air-quality-assessment
 local-authority: WBK
 required-if:
   any:
-  - ref: major-development
-  - discretionary
-source-url: https://www.westberks.gov.uk/media/35216/Local-List-of-Documents/pdf/Local_List_Doc_09.18.pdf?m=638041068525170000
-source-text: Air quality assessment (AQA) When it’s required Normally for major proposals, but in some
-  cases also for other proposals, especially where they may meet the criteria below.
-confidence: low
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Audit (other, Amended):
-  the list has its own checklists for advertisement consent, s73, discharge of conditions, non-material
-  amendments and works to trees, which Grokbot missed (marked ''(none)''); their requirements are not
-  captured here. The audit couldn''t read this council''s list, so its contents weren''t checked.'
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - reserved-matters
+        - s73
+        - mineral-app
+        - mineral-extraction
+        - waste-dev
+    - any:
+      - all:
+        - ref: major-development
+        - discretionary
+      - site:
+          in:
+          - air-quality-management-area
+          description: The site is within or adjoining (or introduces a sensitive receptor within or close
+            to) an Air Quality Management Area.
+      - condition:
+          field: dust-generation
+          value: true
+          description: The proposal will generate significant dust.
+      - condition:
+          field: direct-air-emissions
+          value: true
+          description: The proposal will generate PM10s, fumes, vapours or other emissions to air.
+      - condition:
+          field: odour-or-bioaerosols
+          value: true
+          description: The proposal will generate odours or bio-aerosols.
+      - condition:
+          field: parking-spaces
+          operator: '>'
+          value: 100
+          description: More than 100 parking spaces.
+      - discretionary
+  - all:
+    - application-type:
+        in:
+        - cho-agri-to-dwh
+        - cho-commercial-to-dwh
+        - cho-sui-to-dwh
+        - cho-amusements-to-dwh
+    - site:
+        in:
+        - air-quality-management-area
+        description: The site is within or adjoining (or introduces a sensitive receptor within or close
+          to) an Air Quality Management Area.
+source-url: https://www.westberks.gov.uk/media/35216/Local-List-of-Documents/pdf/WBC_Local_List_January_2025.pdf?m=1736849866163
+policy: NPPF Section 15
+source-text: Normally for major proposals, but in some cases also for other proposals, especially where
+  they may meet the criteria below. ... For all applications for proposals that will generate significant
+  dust, concentration of particulate matter less than 10 micrometres in diameter (PM10’s), fumes, bioaerosols,
+  vapours, odours or any other emissions to the air or for sites within or adjoining an Air Quality Management
+  Area (AQMA) an air quality assessment will be required, to be undertaken by a qualified specialist.
+  ... iii. The development involves more than 100 parking spaces outside an AQMA, or 50 parking spaces
+  within or close to an AQMA; ... Any proposal which requires a Transport Assessment (see section on this
+  below) will also require an AQA. ... The air quality assessment must focus of the issues specific to
+  the proposal ... Any application that has a potential to generate significant increased dust (including
+  during construction) must include a dust suppression scheme
+must-include:
+- item: Undertaken by a qualified specialist
+  level: must
+- item: Focused on the issues specific to the proposal (dust, PM10s, odour, traffic pollution, bio-aerosols)
+  level: must
+- item: 'For each issue: baseline, concerns and complaints, scale of emissions, methodology, sensitive
+    receptors, significance criteria, construction impact, mitigation and monitoring'
+  level: should
+- item: Dust suppression scheme showing how dust impacts will be minimised
+  level: must
+  required-if:
+    condition:
+      field: dust-generation
+      value: true
+      description: Potential for significant increased dust, including in construction.
+confidence: medium
+notes: Local list item 14, pp. 57-58. The clear triggers (AQMA, significant dust/emissions/odour, over
+  100 parking spaces) are shown as conditions; 'normally for major proposals' and the other criteria (impact
+  within an AQMA or where an objective may be exceeded, HGV increases on busy roads, larger energy plant,
+  proposals needing a Transport Assessment) need judgement and are discretionary. The residential prior
+  notification checklist (p. 29) lists it only for sites in or adjacent to AQMAs. 'must focus of' is the
+  list's own typo.
 review-status: unverified
 field-status: {}

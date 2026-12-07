@@ -1,17 +1,103 @@
 reference: fire-statement
 local-authority: LBH
 required-if:
-  application-type:
-    in:
-    - full
+  any:
+  - all:
+    - application-type:
+        in:
+        - full
+        - reserved-matters
+    - any:
+      - condition:
+          field: dwelling-count
+          operator: '>='
+          value: 2
+          description: Two or more dwellings.
+      - condition:
+          field: educational-accommodation
+          value: true
+          description: Educational accommodation.
+    - any:
+      - condition:
+          field: building-height
+          operator: '>='
+          value: 18
+          description: 18 metres or more in height.
+      - condition:
+          field: storey-count
+          operator: '>='
+          value: 7
+          description: 7 or more storeys.
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - s73
+    - any:
+      - ref: major-development
+      - condition:
+          field: minor-development
+          value: true
+          description: Minor development.
 source-url: https://www.lambeth.gov.uk/sites/default/files/2025-12/Local_Information_Requirements_2024.pdf
-source-text: 'Fire Statement All application for planning permission for high-rise buildings, which involve
-  the following must be accompanied by a Fire Statement unless exemptions apply: All applications for
-  minor developments should be accompanied by a Fire Statement that meets the requirements of Part A of
-  Policy D12 of the London Plan (2021).'
-confidence: low
-notes: 'Audit (wrong_trigger): the excerpt merges the high-rise trigger (cut off) with ''All applications
-  for minor developments should be accompanied by a Fire Statement that meets the requirements of Part
-  A of Policy D12 of the London Plan (2021)''. The full trigger needs checking in the list.'
+policy: London Plan (2021) D5, D9, D11, D12
+source-text: Relevant buildings are those that would contain two or more dwellings or educational accommodation
+  and be 18m or ... more in height, or 7 or more storeys in height. ... All applications for minor developments
+  should be accompanied by a Fire Statement that meets the requirements of Part A of Policy D12 of the
+  London Plan (2021). ... All applications for major developments should be submitted with a Fire Statement,
+  which is an independent fire strategy (produced by a third party, suitably qualified assessor) and meets
+  the requirements of Part B of Policy D12 of the London Plan (2021). Fire statements must be submitted
+  on a template
+must-include:
+- item: 'For relevant buildings: submitted on the government fire statement template, with its particulars
+    (fire safety principles, site layout, emergency vehicle access and water supplies, consultation, local
+    policies)'
+  level: must
+  required-if:
+    all:
+    - any:
+      - condition:
+          field: dwelling-count
+          operator: '>='
+          value: 2
+          description: Two or more dwellings.
+      - condition:
+          field: educational-accommodation
+          value: true
+          description: Educational accommodation.
+    - any:
+      - condition:
+          field: building-height
+          operator: '>='
+          value: 18
+          description: 18 metres or more in height.
+      - condition:
+          field: storey-count
+          operator: '>='
+          value: 7
+          description: 7 or more storeys.
+- item: 'Minor development: meets Part A of London Plan Policy D12'
+  level: should
+  required-if:
+    condition:
+      field: minor-development
+      value: true
+      description: Minor development.
+- item: 'Major development: an independent fire strategy by a third-party, suitably qualified assessor
+    meeting Part B of London Plan Policy D12'
+  level: should
+  required-if:
+    ref: major-development
+confidence: medium
+notes: 'From Lambeth''s Local Information Requirements (the Local List) 2024 (issued December 2024), LIR
+  33 (Fire Statement), page 34-35. Table 2 matrix (page 75-84) marks it (X) (depends on the type, nature,
+  scale and location) for full, outline, minor material amendment and removal/variation of condition applications
+  (s73). Two parts: the national Gateway One statement for relevant buildings (the list repeats the national
+  exemptions, including outline and s73 applications; the rule follows the national rule used across this
+  dataset), and the London Plan D12 fire statement for all minor (Part A) and major (Part B) applications.
+  Outline and section 73 applications are left out of the relevant-building branch: national guidance
+  exempts them (PPG ''Fire safety and high-rise residential buildings'', paragraphs 009-010, Reference
+  IDs 71-009-20210624 and 71-010-20210624).'
 review-status: unverified
 field-status: {}

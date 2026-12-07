@@ -1,11 +1,101 @@
 reference: flood-risk-assessment
 local-authority: ERY
-source-url: https://www.eastriding.gov.uk/download/validation-checklist/
-source-text: 7 Missing Flood Risk Assessment 8 Missing fee See the checklist below to find out if you
-  need one.
-confidence: low
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Audit (wrong_trigger):
-  the excerpt is the ''Top 10 reasons for invalid applications'' list, not the trigger. Householder guidance
-  names it (Item H). The audit couldn''t read this council''s list, so its contents weren''t checked.'
+required-if:
+  any:
+  - all:
+    - application-type:
+        in:
+        - hh
+        - full
+        - outline
+        - reserved-matters
+        - change-of-use
+    - site:
+        in:
+        - flood-risk-zone
+        description: All development within flood zone 2 or 3.
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - reserved-matters
+        - change-of-use
+    - any:
+      - condition:
+          field: site-area-residential
+          operator: '>'
+          value: 1
+          description: Development in flood zone 1 over 1 hectare.
+      - condition:
+          field: site-area-non-residential
+          operator: '>'
+          value: 1
+          description: Development in flood zone 1 over 1 hectare.
+      - site:
+          in:
+          - future-flood-risk
+          description: In an area identified as being at increased flood risk in the future.
+      - all:
+        - condition:
+            field: more-vulnerable-use-change
+            value: true
+            description: Would introduce a more vulnerable use.
+        - site:
+            in:
+            - surface-water-flood-risk
+            - groundwater-flood-risk
+            - reservoir-flood-risk
+            description: On land subject to other sources of flooding.
+source-url: https://downloads.eastriding.org.uk/corporate/pages/applying-for-planning-permission-and-prior-approvals/Validation%20Checklist%202025.pdf
+policy: Policy ENV6 of the East Riding Local Plan; NPPF paragraphs 157-165
+source-text: 'All development* within flood zone 3 ... All development* within flood zone 2 ... Development
+  in flood zone 1 that is any of the following: ... over 1 hectare ... in an area identified as being
+  at increased flood risk in the future ... would introduce a more vulnerable use on land subject to other
+  sources of flooding ... Show that floor levels within the development will be set no lower than existing
+  floor levels ... specify that floor levels within the extension will be set 300mm above the known or
+  modelled 1% (1 in 100 chance each year) river flood level ... Demonstrate application of sequential
+  and, where necessary, exception tests for all development other than change of use applications'
+must-include:
+- item: 'Householder development and non-domestic extensions with a footprint of 250 sq m or less: floor
+    levels no lower than existing with flood proofing and resilience details, or floor levels 300mm above
+    the 1% river or 0.5% tidal flood level with a finished floor levels plan (levels to Ordnance Datum)'
+  level: must
+  required-if:
+    application-type:
+      in:
+      - hh
+      - full
+- item: The flood risk matrix at Appendix D for minor extensions
+  level: should
+  required-if:
+    application-type:
+      in:
+      - hh
+      - full
+- item: 'All other development: the risks of all forms of flooding to the development and to other land
+    arising from it'
+  level: must
+- item: How these risks will be managed, and opportunities to reduce the probability and consequences
+    of flooding
+  level: must
+- item: How the likely consequences of climate change have been taken into account
+  level: must
+- item: Sequential and, where necessary, exception tests for all development other than change of use
+    (except changes of use to caravan, camping, chalet, mobile home or park home sites)
+  level: must
+confidence: high
+notes: 'East Riding ''Validation Checklist 2025'' (April 2025). Part One (national, pages 7-16) and Part
+  Two (local, pages 17-34) give the triggers; Part Three (pages 35-84) has per-type checklists: 1 householder
+  extensions, 2 larger home extension prior approval, 3 householder walls/gates/fences, 4 householder
+  access/dropped kerb, 5 full, 6 outline (all matters reserved), 7 reserved matters, 8 variation of condition,
+  9 permission in principle, 10 advertisement consent, 11 listed building consent, 12 shop fronts, 13
+  rural workers dwelling, 14 rural barn conversions, 15 replacement dwelling (checklists 12-15 are full
+  applications). Part Two table, pages 21-23. Developments with clearly no flood risk implications in
+  zones 2 and 3 (e.g. a replacement shopfront, equipment on an existing building or a change to a less
+  flood-sensitive use) may submit a brief note instead. Checklists 1 (householder, with the minor extensions
+  advice), 5, 6, 7 and 13-15 list it (flood zone 1 over 1ha only in 5, 6 and 7). The list refers to flood
+  maps at Appendix K and a template FRA at Appendix L, which the document does not contain, and its contents
+  page shows ''Error! Bookmark not defined.'' for this entry.'
 review-status: unverified
 field-status: {}

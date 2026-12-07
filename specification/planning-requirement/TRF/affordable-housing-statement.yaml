@@ -7,25 +7,77 @@ required-if:
       - full
       - outline
   - any:
-    - condition:
-        field: dwelling-count
-        operator: '>='
-        value: 10
-        description: Housing developments of 10 or more units (15 or more in 'cold' market locations).
-    - condition:
-        field: site-area-residential
-        operator: '>='
-        value: 0.5
-        description: A site area of 0.5 hectares or more ('hot' and 'moderate' market locations).
+    - all:
+      - any:
+        - condition:
+            field: housing-market-area
+            value: hot
+            description: '''Hot'' market location (Altrincham and open countryside).'
+        - condition:
+            field: housing-market-area
+            value: moderate
+            description: '''Moderate'' market location (Sale, Urmston and Stretford).'
+      - any:
+        - condition:
+            field: dwelling-count
+            operator: '>='
+            value: 10
+            description: 10 or more residential units.
+        - condition:
+            field: site-area-residential
+            operator: '>='
+            value: 0.5
+            description: Site area of 0.5 hectares or more.
+    - all:
+      - condition:
+          field: housing-market-area
+          value: cold
+          description: '''Cold'' market location (Partington, Carrington and Old Trafford).'
+      - condition:
+          field: dwelling-count
+          operator: '>='
+          value: 15
+          description: 15 or more residential units.
 source-url: https://www.trafford.gov.uk/sites/default/files/2025-06/planning-application-validation-checklist-january-2025.pdf
-source-text: AFFORDABLE HOUSING STATEMENT Threshold – Requirement for Full or Outline planning applications
+policy: Trafford Core Strategy L2; Places for Everyone JPA 3.2, JPA-30
+source-text: 'AFFORDABLE HOUSING STATEMENT ... Threshold – Requirement for Full or Outline planning applications
   for housing developments proposing 10 or more residential units or where the site has an area of 0.5
   hectares or more in “hot” market locations (Altrincham and open countryside) and “moderate” market locations
   (Sale, Urmston and Stretford) and 15 or more residential units in “cold” market locations (Partington,
-  Carrington and Old Trafford).
-confidence: medium
-notes: 'Audit (wrong_app_type): Full or Outline, not Outline only. The market-location thresholds can''t
-  be expressed as fields; in ''cold'' locations (Partington, Carrington, Old Trafford) the threshold is
-  15 units.'
+  Carrington and Old Trafford). ... This statement must include the following elements: - ... The number
+  of affordable residential units; The mix of affordable units in terms of type, (intermediate / social
+  rented) and size (number of bedrooms and gross floorspace); Plans showing the location of affordable
+  housing units; How the affordable housing units are to be managed and, where this involves an RSL, their
+  details. ... For outline applications where it is not possible to specify the affordable housing provision
+  in detail, a statement of intent should be submitted outlining how affordable housing is intended to
+  be provided and whether the site will comply with the provisions set out.'
+must-include:
+- item: Number of affordable units
+  level: must
+- item: Mix of affordable units by type (intermediate/social rented) and size (bedrooms and gross floorspace)
+  level: must
+- item: Plans showing the location of affordable units
+  level: must
+- item: How the affordable units will be managed, with RSL details where relevant
+  level: must
+- item: Detailed justification for a lower proportion or different mix than Core Strategy Policy L2
+  level: should
+  required-if:
+    condition:
+      field: affordable-housing-below-target
+      value: true
+      description: Lower proportion or different mix than Policy L2.
+- item: 'Outline where detail is not possible: a statement of intent on how affordable housing will be
+    provided'
+  level: should
+  required-if:
+    application-type:
+      in:
+      - outline
+confidence: high
+notes: From Trafford Council's Application Validation Checklist, adopted January 2025 (per-type checklists
+  on PDF pp.6-27, National Information Requirements pp.28-32, Local Information Requirements pp.33-75).
+  Page numbers are PDF pages. Full and outline checklists (pp.7, 12); local section p.33. The housing-market-area
+  field takes the values hot, moderate or cold for Trafford.
 review-status: unverified
 field-status: {}

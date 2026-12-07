@@ -2,25 +2,42 @@ reference: flood-risk-assessment
 local-authority: BBD
 required-if:
   any:
-  - site:
-      in:
-      - flood-risk-zone
-      description: All development in flood zones 2 and 3.
-  - condition:
-      field: site-area-residential
-      operator: '>'
-      value: 1
-      description: The site is over 1 hectare in flood zone 1.
-  - condition:
-      field: site-area-non-residential
-      operator: '>'
-      value: 1
-      description: The site is over 1 hectare in flood zone 1.
+  - all:
+    - site:
+        in:
+        - flood-risk-zone
+        description: Flood Zone 2 or 3.
+    - condition:
+        field: dormer-extension-only
+        value: false
+        description: Not a dormer extension.
+  - any:
+    - condition:
+        field: site-area-residential
+        operator: '>'
+        value: 1
+        description: Development over 1 ha in Flood Zone 1.
+    - condition:
+        field: site-area-non-residential
+        operator: '>'
+        value: 1
+        description: Development over 1 ha in Flood Zone 1.
   - discretionary
 source-url: https://www.blackburn.gov.uk/sites/default/files/2025-03/Validation%20Checklist.pdf
-source-text: All development in Flood Zones 2 and 3 ... over 1ha in Flood Zone 1
-confidence: medium
-notes: 'Audit (wrong_trigger): the workbook kept only the pre-application bullet of L15. For householder
-  schemes dormers are excluded and standing advice covers minor extensions.'
+source-text: 'Flood Risk Assessments Required: • When requested as part of the pre-application process
+  • For all developments in Flood Zones 2 and 3 (not dormer extensions) • For all development over 1ha
+  in flood zone 1 ... Where development is proposed within 8m of a designated main river, a Site Plan
+  is required that clearly shows the 8m easement.'
+must-include:
+- item: A site plan clearly showing the 8 m easement
+  level: must
+  required-if:
+    condition:
+      field: near-watercourse
+      value: true
+      description: Development within 8 m of a designated main river.
+confidence: high
+notes: Validation Checklist (1st January 2024), local item L15, PDF p. 13. Applicants should follow the
+  Environment Agency standing advice.
 review-status: unverified
 field-status: {}
