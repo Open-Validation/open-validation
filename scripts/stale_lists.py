@@ -19,7 +19,8 @@ def main():
     a = p.parse_args()
 
     cutoff = (date.today() - timedelta(days=730)).isoformat()
-    rows = read_csv(DATA / "lpa.csv")
+    # Wales has no two-year review rule (Development Management Manual 7.2.46), so only English lists count.
+    rows = [r for r in read_csv(DATA / "lpa.csv") if r.get("region") != "Wales"]
     old = sorted((r for r in rows if r["list-date"] and r["list-date"] < cutoff), key=lambda r: r["list-date"])
     undated = [r for r in rows if not r["list-date"] and r["list-status"] != "national-only"]
 

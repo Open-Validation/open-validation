@@ -228,6 +228,31 @@ def main():
         else:
             check_requirement(path, data, ctx)
 
+    # Welsh national requirements (Development Management Manual Section 7 Annex, the standard forms)
+    wales = ROOT / "specification" / "wales-national"
+    for path in sorted(wales.glob("*")) if wales.is_dir() else []:
+        if path.suffix != ".yaml":
+            problem(f"{rel(path)}: only .yaml files belong in specification/wales-national/")
+            continue
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as e:
+            problem(f"{rel(path)}: isn't valid YAML ({str(e).splitlines()[0]})")
+            continue
+        check_national(path, data, ctx)
+        if data.get("required-if") is None:
+            problem(f"{rel(path)}: Welsh national files need a required-if rule")
+        if not data.get("source-url") or not data.get("source-text"):
+            problem(f"{rel(path)}: Welsh national files need a source-url and a word-for-word source-text")
+
+    if wales.is_dir():
+        m = re.search(r"var WALES_NATIONAL = \[(.*?)\];", (ROOT / "docs" / "index.html").read_text(encoding="utf-8"), re.S)
+        listed = set(re.findall(r'"([a-z0-9-]+)"', m.group(1))) if m else set()
+        on_disk = {p.stem for p in wales.glob("*.yaml")}
+        if listed != on_disk:
+            problem("docs/index.html's WALES_NATIONAL list doesn't match specification/wales-national/ "
+                    f"(missing: {', '.join(sorted(on_disk - listed)) or 'none'}; extra: {', '.join(sorted(listed - on_disk)) or 'none'})")
+
     # Council roll-ups, coverage and lpa.csv agreement
     for code in sorted(folders):
         lpa_path = SPEC / code / "_lpa.yaml"
@@ -313,7 +338,9 @@ def summary(loaded, lpa_rows):
         cells.update(review.cell_statuses(d, p.stem).values())
     audit = Counter((d.get("audit") or {}).get("status", "not-audited") for d in lpas.values())
     cutoff = (date.today() - timedelta(days=730)).isoformat()
-    old = sorted(r["code"] for r in lpa_rows.values() if r["list-date"] and r["list-date"] < cutoff)
+    # England only: Wales has no two-year review rule (Development Management Manual 7.2.46).
+    old = sorted(r["code"] for r in lpa_rows.values()
+                 if r["list-date"] and r["list-date"] < cutoff and r.get("region") != "Wales")
 
     fmt = lambda c: ", ".join(f"{k}: {v}" for k, v in sorted(c.items(), key=lambda x: str(x[0]))) or "none"
     print("Summary")
