@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>open-validation explorer</title>
 <meta name="description" content="Local planning validation requirements for English councils: map, tables and a checklist for your site. Draft data - always check the council's own list.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://xydaccrztcggfjwbbqyc.supabase.co; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://xydaccrztcggfjwbbqyc.supabase.co; base-uri 'self'; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -1564,6 +1564,21 @@ var SUPABASE_KEY = "sb_publishable_e9cA5zd0szzFd8bada9KkA_Peh0Y_Xt";   // the pu
 var SUPABASE_JS = { src: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js",
                     integrity: "sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" };
 var ACCOUNTS = !!(SUPABASE_URL && SUPABASE_KEY);
+// Cloudflare Turnstile site key (public by design). Fill this in BEFORE switching on CAPTCHA in
+// Supabase (Authentication -> Attack Protection), or sign-in emails will be refused. Empty = no CAPTCHA.
+var CAPTCHA_SITE_KEY = "";
+var captchaPromise = null;
+function loadCaptcha() {
+  if (!captchaPromise) captchaPromise = new Promise(function (resolve, reject) {
+    if (window.turnstile) return resolve(window.turnstile);
+    var el = document.createElement("script");
+    el.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    el.onload = function () { resolve(window.turnstile); };
+    el.onerror = function () { captchaPromise = null; reject(new Error("couldn't load the robot check from challenges.cloudflare.com")); };
+    document.head.appendChild(el);
+  });
+  return captchaPromise;
+}
 var sbPromise = null;
 function sb() {
   if (!sbPromise) sbPromise = new Promise(function (resolve, reject) {
@@ -1601,7 +1616,7 @@ function loadAccount() {
       var u = sess.user;
       return Promise.all([
         c.from("profiles").select("display_name,status,suspended_until").eq("id", u.id).maybeSingle().then(sbData),
-        c.from("settings").select("key,value").then(sbData),
+        c.from("settings").select("key,value").eq("key", "terms_version").then(sbData),
         c.from("terms_acceptances").select("version").eq("user_id", u.id).then(sbData)
       ]).then(function (res) {
         var p = res[0] || {}, set = {};
@@ -1641,23 +1656,39 @@ function showSignIn(done) {
     "<p><strong>Council staff:</strong> use your council email address (for example name@yourcouncil.gov.uk). Only accounts at your council's own domain can mark your council's cells as council confirmed.</p>" +
     '<label class="field">Email address<input class="input" id="siEmail" type="email" autocomplete="email" required></label>' +
     '<p class="muted" style="font-size:13px">Your email address stays private in the accounts database and is never published. Your name and the start of your account number are published with your checks; council confirmations also show your email\'s domain (for example camden.gov.uk).</p>' +
-    '<p id="siMsg" role="status"></p><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="siSend">Email me a sign-in link</button><button class="btn" id="siCancel">Cancel</button></div>' +
+    '<div id="siCaptcha" style="margin-top:8px"></div><p id="siMsg" role="status"></p><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="siSend">Email me a sign-in link</button><button class="btn" id="siCancel">Cancel</button></div>' +
     '<details style="margin-top:12px"><summary>Maintainers: use a GitHub token instead</summary><p><button class="btn small" id="siToken">Use a GitHub token</button></p></details>';
   dlg.setAttribute("aria-labelledby", "siTitle");
   if (!dlg.open) dlg.showModal();
   $("#siEmail").focus();
   $("#siCancel").addEventListener("click", function () { dlg.close(); });
   $("#siToken").addEventListener("click", function () { reviewSetup(done); });
+  var captchaToken = "", captchaId = null;
+  if (CAPTCHA_SITE_KEY) loadCaptcha().then(function (ts) {
+    if (!$("#siCaptcha")) return;
+    captchaId = ts.render("#siCaptcha", { sitekey: CAPTCHA_SITE_KEY,
+      callback: function (tok) { captchaToken = tok; },
+      "expired-callback": function () { captchaToken = ""; },
+      "error-callback": function () { captchaToken = ""; } });
+  }).catch(function (e) { $("#siMsg").textContent = "Couldn't show the robot check (" + e.message + "). Try reloading the page."; });
   $("#siSend").addEventListener("click", function () {
     var email = $("#siEmail").value.trim(), msg = $("#siMsg");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "Please enter your email address."; return; }
+    if (CAPTCHA_SITE_KEY && !captchaToken) { msg.textContent = "Please complete the robot check first."; return; }
     msg.textContent = "Sending…";
     store("localStorage", "ov-return-hash", location.hash);
-    sb().then(function (c) { return c.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + location.pathname } }); })
+    var opts = { emailRedirectTo: location.origin + location.pathname };
+    if (captchaToken) opts.captchaToken = captchaToken;
+    captchaToken = "";   // each robot-check answer works once
+    sb().then(function (c) { return c.auth.signInWithOtp({ email: email, options: opts }); })
       .then(function (r) {
+        if (captchaId !== null && window.turnstile) window.turnstile.reset(captchaId);
         sbData(r);
         msg.innerHTML = "<strong>Check your email.</strong> Open the link <strong>in this browser</strong> to finish signing in. You can close this box.";
-      }).catch(function (e) { msg.textContent = "Couldn't send the link (" + e.message + ")."; });
+      }).catch(function (e) {
+        if (captchaId !== null && window.turnstile) window.turnstile.reset(captchaId);
+        msg.textContent = "Couldn't send the link (" + e.message + ").";
+      });
   });
 }
 function askName() {

@@ -106,6 +106,12 @@ def main():
     check("anon can't read checks", db, "anon", "select count(*) from public.marks;", False, "permission denied")
     check("anon can read the council email domains", db, "anon",
           "select count(*) from public.council_domains;", True, output="2")
+    check("anon can read the terms version", db, "anon",
+          "select count(*) from public.settings where key = 'terms_version';", True, output="1")
+    check("anon can't read the speed limits", db, "anon",
+          "select count(*) from public.settings where key <> 'terms_version';", True, output="0")
+    check("a volunteer can't read the speed limits or ban rules", db, "A",
+          "select count(*) from public.settings where key <> 'terms_version';", True, output="0")
     for fn in ("setting_int('limit_per_day')", "current_email_domain()", "is_council_domain('CMD', 'camden.gov.uk')"):
         check(f"a volunteer can't call the helper {fn.split('(')[0]} directly", db, "A",
               f"select public.{fn};", False, "permission denied")
