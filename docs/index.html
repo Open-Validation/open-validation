@@ -1157,6 +1157,8 @@ function tipText(f) {
 var METRICS = {
   total: { label: "Requirements", typed: true,
     help: "How many documents the council's own list asks for. With every application type, this also counts the council's bespoke items that don't match a standard document." },
+  local: { label: "Local requirements", typed: true,
+    help: "Requirements not on the national list for that application type." },
   discretion: { label: "Left to officer discretion", typed: true,
     help: "Requirements the list leaves to the planning officer's judgement in some or all cases, for example \"may be required\" or \"where appropriate\"." },
   unmapped: { label: "Bespoke items", typed: false,
@@ -1172,11 +1174,15 @@ function loadStats() {
     .then(function (j) { S.stats = j; return j; });
 }
 function statTypeNow() { return METRICS[S.metric].typed ? S.statType : "*"; }
-// [requirements, (unused), at officer discretion] for one type. A type the council's files never name
-// gets only its untyped files (t.all).
+// [requirements, also on the national list, at officer discretion] for one type. A type the council's files
+// never name gets only its untyped files (t.all); which of those are national depends on the type, so check each.
 function statTriple(code, type) {
   var c = S.stats.councils[code]; if (!c) return null;
-  return c.t[type] || c.t.all || [0, 0, 0];
+  if (c.t[type]) return c.t[type];
+  if (!c.t.all) return [0, 0, 0];
+  var r = S.lpaByCode[code], nat = S.stats.national[r && r.region === "Wales" ? "Wales" : "England"] || {};
+  var n = (c.a || []).filter(function (i) { var ts = nat[S.stats.ids[i]]; return ts && (ts.indexOf("*") !== -1 || ts.indexOf(type) !== -1); }).length;
+  return [c.t.all[0], n, c.t.all[2]];
 }
 // One council's value for a metric (the chosen type unless given); null when we have no data for it
 function statValue(code, metric, type) {
@@ -1185,6 +1191,7 @@ function statValue(code, metric, type) {
   var c = S.stats.councils[code], u = c.u || 0, t = statTriple(code, type), total = t[0] + (type === "*" ? u : 0);
   switch (metric) {
     case "total": return total;
+    case "local": return total - t[1];
     case "discretion": return t[2];
     case "unmapped": return S.topic === "*" || !S.bespoke ? u : ((S.bespoke.by[code] || {})[S.topic] || []).length;
     case "age":
@@ -1227,7 +1234,7 @@ function nationalOnly(code) { var c = S.stats.councils[code]; return !!c && !c.u
 function statBreakdown(code) {
   var type = statTypeNow(), t = statTriple(code, type), c = S.stats.councils[code], u = c.u || 0;
   var total = t[0] + (type === "*" ? u : 0);
-  return total + " requirements" + (type === "*" && u ? " (" + u + " bespoke)" : "") + " · " + t[2] + " at officer discretion";
+  return total + " requirements" + (type === "*" && u ? " (" + u + " bespoke)" : "") + " · " + (total - t[1]) + " local · " + t[2] + " at officer discretion";
 }
 function statTip(f) {
   var p = f.properties, code = p.code;
