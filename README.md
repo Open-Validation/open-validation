@@ -6,6 +6,9 @@
 > warranty, and as far as the law allows the maintainers, contributors and volunteer checkers are
 > not liable for any loss, cost or delay from relying on it. **Always check the council's own
 > validation list before you submit an application: it takes precedence over this data.**
+>
+> **[Privacy](PRIVACY.md):** no cookies or tracking; browsing collects nothing about you. Checkers who
+> sign in have their email address kept privately and their chosen name published with their checks.
 
 **[Open the explorer tool](https://open-validation.github.io/open-validation/docs/)**: a UK map
 of verification progress, every council's requirements in tables, and a checklist for your site.

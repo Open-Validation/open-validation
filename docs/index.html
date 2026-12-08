@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>open-validation explorer</title>
 <meta name="description" content="Local planning validation requirements for English councils: map, tables and a checklist for your site. Draft data - always check the council's own list.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://xydaccrztcggfjwbbqyc.supabase.co; base-uri 'self'; form-action 'none'">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://xydaccrztcggfjwbbqyc.supabase.co; base-uri 'self'; form-action 'none'">
+<!-- Fonts and libraries are served from this site (docs/vendor/), so visiting doesn't contact other services. -->
+<script src="vendor/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du"></script>
+<script src="vendor/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i"></script>
 <style>
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url(vendor/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url(vendor/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url(vendor/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url(vendor/fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
 /* ===== Colours and type (see docs/STYLE.md) ===== */
 :root {
   --bg: #0B1F3A; --surface: #112B4E; --grid: rgba(255,255,255,0.06); --line: rgba(255,255,255,0.6);
@@ -635,8 +637,8 @@ function loadBase() {
   });
 }
 
-// Which files does a council have? 1) GitHub's file list (once per session), 2) our own index
-// data/local-planning-requirement.csv, 3) try every requirement id.
+// Which files does a council have? 1) our own index data/local-planning-requirement.csv (check.py keeps it
+// exactly in step with the files, so browsing needs no other website), 2) GitHub's file list, 3) try every id.
 function githubTree() {
   if (S.tree !== undefined) return Promise.resolve(S.tree);
   var cached = recall("sessionStorage", "ov-tree");
@@ -657,13 +659,13 @@ function localIndex() {
 }
 function fileIds(code) {
   var prefix = "specification/planning-requirement/" + code + "/";
-  return githubTree().then(function (tree) {
-    if (tree && tree.indexOf(prefix + "_lpa.yaml") !== -1) {
-      return tree.filter(function (p) { return p.indexOf(prefix) === 0 && /\.yaml$/.test(p) && !/_lpa\.yaml$/.test(p); })
-        .map(function (p) { return p.slice(prefix.length, -5); });
-    }
-    return localIndex().then(function (idx) {
-      if (idx[code]) return Object.keys(idx[code]);
+  return localIndex().then(function (idx) {
+    if (idx[code]) return Object.keys(idx[code]);
+    return githubTree().then(function (tree) {
+      if (tree && tree.indexOf(prefix + "_lpa.yaml") !== -1) {
+        return tree.filter(function (p) { return p.indexOf(prefix) === 0 && /\.yaml$/.test(p) && !/_lpa\.yaml$/.test(p); })
+          .map(function (p) { return p.slice(prefix.length, -5); });
+      }
       // Last resort: try every id (slow, but works anywhere)
       return Promise.all(Object.keys(S.reqs).map(function (id) {
         return fetch(SPEC + "/" + code + "/" + id + ".yaml", { method: "HEAD" }).then(function (r) { return r.ok ? id : null; }).catch(function () { return null; });
@@ -1494,6 +1496,7 @@ function showVisitorNotice(done) {
     "<li>The data and the tool are provided \u201cas is\u201d, without warranty of any kind, including as to accuracy, completeness or being up to date.</li>" +
     "<li>As far as the law allows, the maintainers, contributors and volunteer checkers are not liable for any loss, damage, cost or delay, including an application being made invalid or delayed, that comes from using or relying on the data.</li>" +
     "<li>Nothing here is planning, legal or other professional advice.</li></ul>" +
+    '<p class="muted" style="font-size:13px">No cookies, no tracking. <a href="' + GH_BLOB + 'PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a></p>' +
     '<p><strong>These are the terms of use for this tool and its data. By clicking \u201cI accept\u201d and using the tool, you accept them.</strong></p>' +
     '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary" id="visOK">I accept</button></div>';
   dlg.setAttribute("aria-labelledby", "visTitle");
@@ -1561,7 +1564,7 @@ function reviewSetup(done) {
 // ======================================================================
 var SUPABASE_URL = "https://xydaccrztcggfjwbbqyc.supabase.co";
 var SUPABASE_KEY = "sb_publishable_e9cA5zd0szzFd8bada9KkA_Peh0Y_Xt";   // the publishable key: public by design
-var SUPABASE_JS = { src: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js",
+var SUPABASE_JS = { src: "vendor/supabase.js",   // @supabase/supabase-js 2.119.2, served from this site
                     integrity: "sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" };
 var ACCOUNTS = !!(SUPABASE_URL && SUPABASE_KEY);
 var sbPromise = null;
@@ -1569,9 +1572,9 @@ function sb() {
   if (!sbPromise) sbPromise = new Promise(function (resolve, reject) {
     if (window.supabase && window.supabase.createClient) return resolve();
     var el = document.createElement("script");
-    el.src = SUPABASE_JS.src; el.integrity = SUPABASE_JS.integrity; el.crossOrigin = "anonymous";
+    el.src = SUPABASE_JS.src; el.integrity = SUPABASE_JS.integrity;
     el.onload = resolve;
-    el.onerror = function () { sbPromise = null; reject(new Error("couldn't load the sign-in library from cdn.jsdelivr.net")); };
+    el.onerror = function () { sbPromise = null; reject(new Error("couldn't load the sign-in library")); };
     document.head.appendChild(el);
   }).then(function () {
     return window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY,
@@ -1640,7 +1643,7 @@ function showSignIn(done) {
     "<p>You don't need an account to browse. To mark cells as checked, sign in with your email address: we'll email you a link.</p>" +
     "<p><strong>Council staff:</strong> use your council email address (for example name@yourcouncil.gov.uk). Only accounts at your council's own domain can mark your council's cells as council confirmed.</p>" +
     '<label class="field">Email address<input class="input" id="siEmail" type="email" autocomplete="email" required></label>' +
-    '<p class="muted" style="font-size:13px">Your email address stays private in the accounts database and is never published. Your name and the start of your account number are published with your checks; council confirmations also show your email\'s domain (for example camden.gov.uk).</p>' +
+    '<p class="muted" style="font-size:13px">Your email address stays private in the accounts database and is never published. Your name and the start of your account number are published with your checks; council confirmations also show your email\'s domain (for example camden.gov.uk). <a href="' + GH_BLOB + 'PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a></p>' +
     '<p id="siMsg" role="status"></p><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="siSend">Email me a sign-in link</button><button class="btn" id="siCancel">Cancel</button></div>' +
     '<details style="margin-top:12px"><summary>Maintainers: use a GitHub token instead</summary><p><button class="btn small" id="siToken">Use a GitHub token</button></p></details>';
   dlg.setAttribute("aria-labelledby", "siTitle");
@@ -1861,7 +1864,7 @@ function submitMarks() {
 function start() {
   var panel = $("#panel");
   panel.innerHTML = loadingState("Loading…");
-  if (!window.jsyaml) { panel.innerHTML = '<div class="error">Couldn\'t load the YAML reader from cdn.jsdelivr.net. Check your connection or any content blocker.</div>'; return; }
+  if (!window.jsyaml) { panel.innerHTML = '<div class="error">Couldn\'t load the YAML reader (docs/vendor/js-yaml.min.js). Check your connection or any content blocker.</div>'; return; }
   loadBase().then(function () {
     loadPending(); readHash(); setupPickers(); setupTabs(); setupReview();
     $("#brandHome").addEventListener("click", function (e) { e.preventDefault(); S.lpa = ""; S.tab = "map"; S.highlight = ""; writeHash(); render(); window.scrollTo(0, 0); });
