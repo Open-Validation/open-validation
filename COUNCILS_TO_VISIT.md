@@ -78,7 +78,7 @@ These councils are done, but documents the list refers to weren't available. Sen
 | LIC, NKE, WLI | The hand-check recorded exact file links only for Lincoln and the North Kesteven full list | the direct links to the North Kesteven householder, outline and listed building lists and all four West Lindsey lists |
 | WRT | Documents the August 2026 list refers to | DGN3, the Environmental Protection SPD and the Parking Standards SPD |
 | WOI, WSX | Documents the lists refer to | Woking: Climate Neutral Development Checklist and Climate Change SPD; West Sussex: Transport Assessment Methodology, Surface Water Drainage Proforma, Minerals and Waste Safeguarding Guidance |
-| GRY | All 21 application-type pages and the hub were rechecked on 8 December 2026 (unchanged); the linked guidance page wasn't saved | "Further guidance on validation requirements" (https://www.great-yarmouth.gov.uk/article/12442), and article 8302 if it turns out to be part of the list |
+| GRY | All 21 application-type pages, the hub and the "Further guidance on validation requirements" page are done (8 December 2026). Two linked advice pages weren't saved | optional: "Additional information ... to avoid planning conditions" (https://www.great-yarmouth.gov.uk/article/12440), "Common reasons why applications are invalid" (https://www.great-yarmouth.gov.uk/article/12441), and article 8302 if it turns out to be part of the list |
 | MAI | The October 2026 checklist page was saved with its Part B sections (B1-B20) collapsed, so those items are known by title only | the checklist page saved again with every Part B section expanded |
 ## 4. Wales: things to check
 
