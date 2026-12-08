@@ -191,3 +191,19 @@ documents) let us add all 25 Welsh planning authorities: 22 councils and 3 natio
   VGL. Local items with no id are in `data/unmapped-requirement.csv`.
 - **No two-year rule:** Welsh lists aren't counted as out of date by age.
 - Loose ends are in COUNCILS_TO_VISIT.md section 4.
+
+### 2026-12-08: hand-check of 58 blocked councils
+A person checked, in a browser, the 58 councils whose sites had blocked the automated currency check,
+and saved the current documents (7 December 2026). Verdicts: 36 same, 11 newer, 11 unclear.
+
+- **25 councils rewritten** from those documents, quotes checked word for word: the 11 with newer lists
+  (BROADS, LCE, LIC, NKE, WLI, MAI, SPE, SST householder guide, SWK, TEI, WRT), 11 that still held an
+  early AI extract (BOT, DAC, ECA, LEC, MAN, NED, RCC, STS, TON, WOI, WSX) and 3 unclear ones (ELI,
+  HAM, NYMNPA). ELI, BOT and DAC turned out to be national-only; NYMNPA's list sits inside form packs
+  that weren't saved (`not-found`). Drafts (Woking October 2026, Hampshire July 2026, Eastbourne 2022)
+  are noted but never used as the current list.
+- **33 other councils**: the result is recorded in each `date-basis` ("Hand-checked in a browser on
+  7 December 2026: ..."), and moved file addresses were updated.
+- Southwark's five checklist pages that weren't re-saved keep their items from the 5 November capture.
+- COUNCILS_TO_VISIT.md: section 1 is down to 3 councils (BNH, NYMNPA, STS), section 2 to the 8 the
+  hand-check couldn't settle, and section 3 lists the supporting documents still missing.

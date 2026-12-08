@@ -1,27 +1,123 @@
 reference: air-quality-assessment
 local-authority: TEI
 required-if:
-  any:
-  - site:
+  all:
+  - application-type:
       in:
-      - air-quality-management-area
-      description: The proposal is in an AQMA.
-  - condition:
-      field: parking-spaces
-      operator: '>='
-      value: 100
-      description: New car parking of 100 spaces outside an AQMA (50 in an AQMA).
-  - discretionary
-source-url: https://www.teignbridge.gov.uk/media/d1mkeba1/validation-guide-february-2026.pdf
-source-text: 'Email planning@teignbridge.gov.uk Back to start 3.3 Air Quality Assessment Required for:
-  Proposals which: Increase congestion (an increase in periods with stop start driving) Significant change
-  in traffic volumes e.g., a change in the Annual Average Daily Traffic Alter traffic composition e.g.,
-  increase in HGVs Are in an AQMA Include new car parking 100 spaces outside AQMA or 50 spaces in AQMA
-  Involve significant dust emissions May impact on nearby residents (e.g., construction) Guidance, Policy'
-confidence: low
-notes: The workbook guessed the application type ('INFERRED'), so no type is given. Main guide 3.3. Congestion,
-  significant changes in traffic volume or composition, dust emissions and impacts on nearby residents
-  are shown as officer discretion. The audit couldn't read this council's list, so its contents weren't
-  checked.
+      - full
+      - outline
+      - reserved-matters
+      - change-of-use
+  - any:
+    - any:
+      - condition:
+          field: parking-spaces
+          operator: '>='
+          value: 100
+          description: 100 new car parking spaces outside an AQMA.
+      - all:
+        - site:
+            in:
+            - air-quality-management-area
+            description: In an Air Quality Management Area (AQMA).
+        - condition:
+            field: parking-spaces
+            operator: '>='
+            value: 50
+            description: 50 new car parking spaces in an AQMA.
+    - condition:
+        field: dust-generation
+        value: true
+        description: Involve significant dust emissions.
+    - all:
+      - site:
+          in:
+          - air-quality-management-area
+          description: In an Air Quality Management Area (AQMA).
+      - any:
+        - condition:
+            field: dwelling-count
+            operator: '>='
+            value: 1
+            description: Dwellings.
+        - condition:
+            field: sensitive-end-use
+            value: true
+            description: Other vulnerable uses such as residential homes, schools or nurseries.
+    - any:
+      - condition:
+          field: livestock-or-animal-waste-facility
+          value: true
+          description: 'Agricultural development: a building to house livestock, or any new or expanded
+            pit, tank or lagoon for storing slurry.'
+      - condition:
+          field: putrescible-waste
+          value: true
+          description: 'Agricultural development: any anaerobic digester.'
+      - all:
+        - condition:
+            field: combustion-plant-thermal-input
+            operator: '>'
+            value: 0
+            description: 'Agricultural development: any combustion plant.'
+        - condition:
+            field: distance-to-sssi-or-habitat-site
+            operator: <=
+            value: 10
+            description: Within 10km of Sites of Special Scientific Interest and Habitat sites.
+    - discretionary
+source-url: https://www.teignbridge.gov.uk/media/ytfnxd4p/validation-guide-final-revised-2-dec-2026.pdf
+source-text: 'An Air Quality Assessment is required for proposals which: ... May result in a significant
+  change in the amount of traffic Increase congestion (e.g. traffic frequently stopping and starting)
+  May change traffic composition (e.g. an increase in Heavy Goods Vehicles) Include 100 new car parking
+  outside an AQMA or 50 spaces in an AQMA Involve significant dust emissions May impact on nearby residents
+  (including construction) Are in an Air Quality Management Area (AQMA) and o Are for dwellings or o Other
+  vulnerable uses such as Residential Homes, Schools or Nurseries ... Application proposals that impact
+  upon air quality or are potential pollutants must be supported by an air quality assessment indicating
+  the change in air quality resulting from the proposed development and outlining appropriate mitigation
+  measures as necessary. An Air Quality Assessment should be prepared by a suitably qualified expert.
+  Applications for dwellings or other vulnerable uses such as Residential Homes or Nurseries which fall
+  within an Air Quality Management Area (AQMA) will require also require an Air Quality Assessment. ...
+  Simple Calculation of Atmospheric Impact Limits assessment A Simple Calculation of Atmospheric Impact
+  Limits (SCAIL) assessment is needed for agricultural development of: ... an agricultural building to
+  house livestock (for example cattle, pigs or poultry) any new or expanded pit, tank or lagoon for storing
+  slurry any anaerobic digester; any combustion plant within 10km of Sites of Special Scientific Interest
+  and Habitat sites'
+must-include:
+- item: Change in air quality resulting from the development and appropriate mitigation measures
+  level: must
+- item: Prepared by a suitably qualified expert
+  level: should
+- item: Simple Calculation of Atmospheric Impact Limits (SCAIL) assessment
+  level: must
+  required-if:
+    any:
+    - condition:
+        field: livestock-or-animal-waste-facility
+        value: true
+        description: 'Agricultural development: a building to house livestock, or any new or expanded
+          pit, tank or lagoon for storing slurry.'
+    - condition:
+        field: putrescible-waste
+        value: true
+        description: 'Agricultural development: any anaerobic digester.'
+    - all:
+      - condition:
+          field: combustion-plant-thermal-input
+          operator: '>'
+          value: 0
+          description: 'Agricultural development: any combustion plant.'
+      - condition:
+          field: distance-to-sssi-or-habitat-site
+          operator: <=
+          value: 10
+          description: Within 10km of Sites of Special Scientific Interest and Habitat sites.
+confidence: medium
+notes: 'Planning Validation Guidance (excluding householder; adopted 5 November 2026, revised December
+  2026), section 3.3 ''Air Quality Assessment'' (p10-11), with the Simple Calculation of Atmospheric Impact
+  Limits (SCAIL) assessment from section 3.2 (p10), recorded here as an air quality assessment. ''May
+  result in a significant change in the amount of traffic'', congestion, traffic composition and ''May
+  impact on nearby residents'' are judgements: discretionary. AQMAs are in Newton Abbot, Kingsteignton
+  and Teignmouth.'
 review-status: unverified
 field-status: {}
