@@ -60,3 +60,5 @@ def rebuild_index():
     write_csv(path, rows, ["local-authority", "planning-requirement", "application-type", "trigger-summary",
                            "policy", "source-url", "confidence", "review-status", "entry-date"])
     print(f"Rebuilt data/local-planning-requirement.csv ({len(rows)} rows)")
+    import stats   # the explorer's statistics are counted from the same files
+    stats.write_stats()
