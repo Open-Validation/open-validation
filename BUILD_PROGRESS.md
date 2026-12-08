@@ -174,3 +174,36 @@ wording. London Plan "all major development" branches are unchanged.
 
 COUNCILS_TO_VISIT.md now has four parts: the 18 councils the pack couldn't supply (with the reason
 for each), lists to check by hand, missing supporting documents, and done councils worth a quick look.
+
+### 2026-12-07: Wales added (25 planning authorities)
+A Wales research pack (each authority's official pages and downloads, plus the Welsh Government's
+documents) let us add all 25 Welsh planning authorities: 22 councils and 3 national parks.
+
+- **Codes:** ISO 3166-2:GB codes for councils; `BBNPA`, `ERYNPA` and `PCNPA` for the national parks.
+  They're in `data/lpa.csv` with region `Wales`, and on the map.
+- **National rules:** `specification/wales-national/` has 22 files written from the Welsh Government's
+  Lists of Validation Requirements (version 3, May 2025), the Development Management Manual and the
+  standard forms. Every quote was checked automatically against the official text. `check.py`
+  validates them, and the explorer uses them when a Welsh council is chosen.
+- **Local lists:** in Wales they only bind major development (article 22(4), DMPWO 2012). 18
+  authorities have no local list and are `national-only`. Seven were written from their own lists:
+  BBNPA, CGN, CWY, ERYNPA (listed building consent only), GWN, TOF (national-only after reading) and
+  VGL. Local items with no id are in `data/unmapped-requirement.csv`.
+- **No two-year rule:** Welsh lists aren't counted as out of date by age.
+- Loose ends are in COUNCILS_TO_VISIT.md section 4.
+
+### 2026-12-08: hand-check of 58 blocked councils
+A person checked, in a browser, the 58 councils whose sites had blocked the automated currency check,
+and saved the current documents (7 December 2026). Verdicts: 36 same, 11 newer, 11 unclear.
+
+- **25 councils rewritten** from those documents, quotes checked word for word: the 11 with newer lists
+  (BROADS, LCE, LIC, NKE, WLI, MAI, SPE, SST householder guide, SWK, TEI, WRT), 11 that still held an
+  early AI extract (BOT, DAC, ECA, LEC, MAN, NED, RCC, STS, TON, WOI, WSX) and 3 unclear ones (ELI,
+  HAM, NYMNPA). ELI, BOT and DAC turned out to be national-only; NYMNPA's list sits inside form packs
+  that weren't saved (`not-found`). Drafts (Woking October 2026, Hampshire July 2026, Eastbourne 2022)
+  are noted but never used as the current list.
+- **33 other councils**: the result is recorded in each `date-basis` ("Hand-checked in a browser on
+  7 December 2026: ..."), and moved file addresses were updated.
+- Southwark's five checklist pages that weren't re-saved keep their items from the 5 November capture.
+- COUNCILS_TO_VISIT.md: section 1 is down to 3 councils (BNH, NYMNPA, STS), section 2 to the 8 the
+  hand-check couldn't settle, and section 3 lists the supporting documents still missing.

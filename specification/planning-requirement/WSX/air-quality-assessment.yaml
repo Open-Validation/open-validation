@@ -4,19 +4,99 @@ required-if:
   all:
   - application-type:
       in:
+      - mineral-extraction
       - mineral-app
       - waste-dev
       - reg-3
+      - s73
   - any:
+    - condition:
+        field: putrescible-waste
+        value: true
+        description: Putrescible waste (including anaerobic digestion and composting).
+    - condition:
+        field: thermal-waste-treatment
+        value: true
+        description: Incineration/energy-from-waste/gasification (or similar).
+    - condition:
+        field: outdoor-minerals-waste-handling
+        value: true
+        description: New sites (or significant intensification on existing sites) involving the management
+          of minerals and/or waste outside.
+    - condition:
+        field: hgv-movements-daily
+        operator: '>='
+        value: 200
+        description: 'A significant increase in HGVs: an increase of 200 HGV movements/day (operational
+          phase) or more than 200 vehicle movements/day over a year (construction phase).'
+    - condition:
+        field: traffic-aadt-increase
+        operator: '>='
+        value: 10
+        description: A 10% or more increase in annual average daily traffic flows or peak.
     - site:
         in:
         - air-quality-management-area
-        description: The site is close to an Air Quality Management Area.
-    - discretionary
+        description: Within/adjacent to and/or affecting an Air Quality Management Area (Appendix 1 of
+          the list).
+    - condition:
+        field: direct-air-emissions
+        value: true
+        description: Substantial new ventilation systems or other industrial plant likely to produce emissions
+          to atmosphere.
+    - all:
+      - ref: major-development
+      - condition:
+          field: trip-generation-increase
+          value: true
+          description: Major development that would generate significant traffic volumes (IAQM guidance
+            criteria).
 source-url: https://www.westsussex.gov.uk/media/e2clz34k/local_list.pdf
+policy: JMLP Policies M15 and M18; WLP Policies W16 and W19
+source-text: 'Air Quality Assessment Applications involving: ... putrescible waste (including anaerobic
+  digestion and composting); ... Incineration/energy-from-waste/gasification (or similar); ... New sites
+  (or significant intensification on existing sites) involving the management of minerals and/or waste
+  outside;  a significant increase in HGVs; (Construction phase: More than 200 vehicle movements/day over
+  a year or an increase in annual average daily traffic flows by 10% or peak. Operational phase: An increase
+  of 200 HGV movements/day or a 10% or more increase in annual average daily traffic flows or peak.)  within/adjacent
+  to and/or affecting an Air Quality Management Area (AQMA) ... substantial new ventilation systems or
+  other industrial plant likely to produce emissions to atmosphere; and  Major development that would
+  generate significant traffic volumes - see IAQM guidance criteria.'
+must-include:
+- item: Baseline local air quality, including existing concerns, and assessment methods (including verification)
+  level: must
+- item: Sensitive receptors/locations (dwellings, schools, designated nature conservation sites etc.)
+  level: must
+- item: Methodology for assessing impact and determining its significance
+  level: must
+- item: Proposed mitigation measures, including protection of sensitive receptors, where required
+  level: must
+- item: Bioaerosol emissions, if composting is proposed (particularly within 250 m of sensitive receptors)
+  level: should
+  required-if:
+    condition:
+      field: putrescible-waste
+      value: true
+- item: Construction phase impacts assessed in accordance with IAQM guidance
+  level: should
+- item: Emissions Mitigation Statement calculating additional transport emissions and the mitigation required
+  level: must
+  required-if:
+    all:
+    - ref: major-development
+    - condition:
+        field: trip-generation-increase
+        value: true
+        description: Major development resulting in significant transport-related movements.
+  source-text: An Emissions Mitigation Statement will be required for all major development that would
+    result in significant transport-related movements.
 confidence: medium
-notes: 'Audit (wrong_trigger, wrong_app_type): the workbook gave only the first bullet. From the audit:
-  putrescible waste (including anaerobic digestion and composting), incineration, significant HGV increases
-  and AQMA proximity; the process triggers are shown as officer discretion.'
+notes: 'Local List for the Validation of Planning Applications (November 2025), Table 2, ''Air Quality
+  Assessment'' row, p. 10; AQMAs listed in Appendix 1, p. 23. The construction phase threshold (more than
+  200 vehicle movements a day over a year) is folded into the HGV condition. Application types: the County
+  Council only deals with minerals and waste applications and its own (Regulation 3) development, so branches
+  use mineral-extraction, mineral-app, waste-dev and reg-3; s73 is included because the list covers variation
+  of condition applications (its Planning Statement row asks S73 applications to explain the amendments).
+  The list does not split requirements by application type beyond the triggers.'
 review-status: unverified
 field-status: {}

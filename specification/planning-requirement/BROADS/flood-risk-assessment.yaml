@@ -5,24 +5,90 @@ required-if:
   - site:
       in:
       - flood-risk-zone
-      description: The site is in Flood Zone 2 or 3.
-  - condition:
-      field: site-area-residential
-      operator: '>'
-      value: 1
-      description: The site is more than 1 hectare (in Flood Zone 1).
-  - condition:
-      field: site-area-non-residential
-      operator: '>'
-      value: 1
-      description: The site is more than 1 hectare (in Flood Zone 1).
+      description: In flood zone 2 or 3, including minor development and change of use.
+  - all:
+    - site:
+        in:
+        - flood-risk-zone
+        description: Flood zone 1.
+    - any:
+      - condition:
+          field: site-area-residential
+          operator: '>'
+          value: 1
+          description: More than 1 hectare.
+      - condition:
+          field: site-area-non-residential
+          operator: '>'
+          value: 1
+          description: More than 1 hectare.
+  - all:
+    - condition:
+        field: more-vulnerable-use-change
+        value: true
+        description: Less than 1 ha in flood zone 1, including a change of use to a more vulnerable class
+          (for example commercial to residential).
+    - site:
+        in:
+        - surface-water-flood-risk
+        - reservoir-flood-risk
+        - groundwater-flood-risk
+        description: Could be affected by sources of flooding other than rivers and the sea.
   - site:
       in:
       - critical-drainage-area
-      description: The site is in a critical drainage area.
-source-url: https://broads-authority.gov.uk/planning/planning-permission/validation-checklist-2
+      description: In an area within flood zone 1 which has critical drainage problems as notified by
+        the Environment Agency.
+  - condition:
+      field: residential-moorings
+      value: true
+      description: Residential moorings (policy DM37).
+  - all:
+    - any:
+      - condition:
+          field: involves-change-of-use
+          value: true
+          description: Other changes of use.
+      - condition:
+          field: building-extension
+          value: true
+          description: Non-residential extensions.
+      - application-type:
+          in:
+          - hh
+    - discretionary
+source-url: https://www.broads-authority.gov.uk/planning/planning-permission/validation-checklist-2
+policy: DM5; DM37
+source-text: 'The requirement for a Flood Risk Assessment (FRA) will depend on which flood risk zone the
+  application site is in and the flood vulnerability of the type of development proposed. Information
+  on where an FRA will be required is provided by the Environment Agency. You need to do a flood risk
+  assessment for most developments within one of the flood zones. This includes developments: ... in flood
+  zone 2 or 3 including minor development and change of use ... more than 1 hectare (ha) in flood zone
+  1 ... less than 1 ha in flood zone 1, including a change of use in development type to a more vulnerable
+  class (for example from commercial to residential), where they could be affected by sources of flooding
+  other than rivers and the sea (for example surface water drains, reservoirs) ... in an area within flood
+  zone 1 which has critical drainage problems as notified by the Environment Agency ... A FRA may be required
+  for: ... other changes of use; ... non-residential extensions; ... householder development. ... All
+  FRAs should be prepared on a site-specific basis and relate to the application site. See Local Plan
+  for the Broads policy DM5. See Broads Authority Supplementary Planning Document on flood risk. This
+  includes a flood risk ‘tick sheet’ template for householder development and a Flood Response Plan template.
+  ... Also, covered elsewhere, a flood risk assessment will be required as well as a flood response plan.'
+must-include:
+- item: Prepared on a site-specific basis and related to the application site
+  level: should
+- item: Flood response plan
+  level: must
+  required-if:
+    condition:
+      field: residential-moorings
+      value: true
+      description: Residential moorings (policy DM37).
 confidence: medium
-notes: 'From the audit (missing_requirement): Flood Zones 2 and 3, more than 1 ha in Flood Zone 1, and
-  critical drainage areas.'
+notes: 'Validation Checklist 2 (local requirements web page, saved 7 December 2026; ''Date last reviewed:
+  01/08/2024''), ''Flood Risk Assessment'' (policy DM5) and ''Housing - Residential moorings'' (policy
+  DM37, which says a flood risk assessment and a flood response plan will be required). The four ''You
+  need'' cases follow the national rule. An FRA ''may be required'' for other changes of use, non-residential
+  extensions and householder development: discretionary. The Broads flood risk SPD (not in the pack) has
+  a householder ''tick sheet'' template and a Flood Response Plan template.'
 review-status: unverified
 field-status: {}

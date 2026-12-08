@@ -1,15 +1,100 @@
 reference: flood-risk-assessment
 local-authority: ECA
 required-if:
-  site:
-    in:
-    - flood-risk-zone
-    description: Every application in Flood Zones 2, 3 or 3b, including minor development and change of
-      use.
+  any:
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - reserved-matters
+    - ref: major-development
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - reserved-matters
+        - hh
+        - change-of-use
+    - any:
+      - site:
+          in:
+          - flood-risk-zone
+          description: In Flood Zone 2, 3 or 3b (including minor development and change of use).
+      - condition:
+          field: site-area-residential
+          operator: '>'
+          value: 1
+          description: Site area greater than 1ha.
+      - condition:
+          field: site-area-non-residential
+          operator: '>'
+          value: 1
+          description: Site area greater than 1ha.
+      - all:
+        - condition:
+            field: near-watercourse
+            value: true
+            description: In the floodplain or adjacent to a main river.
+        - any:
+          - condition:
+              field: new-build
+              value: true
+              description: New buildings.
+          - condition:
+              field: building-extension
+              value: true
+              description: Significant extensions.
+          - condition:
+              field: involves-change-of-use
+              value: true
+              description: Changes of use.
+      - all:
+        - condition:
+            field: engineering-operations
+            value: true
+            description: Engineering operations.
+        - any:
+          - condition:
+              field: change-in-ground-levels
+              value: true
+              description: Raising the level of land.
+          - all:
+            - discretionary
+            - condition:
+                field: surface-water-to-sewer-or-watercourse
+                value: true
+                description: Significantly increasing surface water run-off to non-mains systems such
+                  as watercourses and soakaways (a judgement).
+  - all:
+    - application-type:
+        in:
+        - prior-approval
+    - discretionary
 source-url: https://eastcambs.gov.uk/sites/default/files/2026-07/Validation%20Document%20for%20web%20proof%20links%20%284%29.pdf
-source-text: 'Flood Risk Assessment Only required for the following: every application in Flood Zones
-  2, 3 or 3b including minor development and change of use'
-confidence: medium
-notes: 'Audit (missing_requirement): this reaches householder schemes too, so no application type is given.'
+policy: NPPF Section 14; PPG Paragraph 077; ECLP Policy ENV 8; Flood and Water SPD 2016
+source-text: 'Flood Risk Assessment Only required for the following: • every application in Flood Zones
+  2, 3 or 3b including minor development and change of use • any application elsewhere with a site area
+  greater than 1ha • applications for all new buildings, significant extensions and changes of use within
+  the floodplain or adjacent to a main river • applications for engineering operations that involve raising
+  the level of land or significantly increasing surface water run-off to non-mains sewer systems such
+  as watercourses and soakaways ... In addition to a Flood Risk Assessment, a Sequential Test may need
+  to be carried out. ... If one is required then you will need to provide information about other sites
+  to enable a sequential test to be carried out.'
+must-include:
+- item: Information about other sites for a Sequential Test, where the PPG tables require one
+  level: must
+  required-if:
+    site:
+      in:
+      - flood-risk-zone
+      description: In Flood Zone 2 or 3 where the PPG requires a sequential test.
+confidence: high
+notes: 'Pages 54-55. Section 2: always required for major applications, ''may be required'' for minor
+  and householder applications and (as set out in the relevant schedule, so discretionary) prior approvals.
+  The EA''s standing advice applies to minor extensions (householder and non-domestic under 250 square
+  metres) in zones 2 and 3. The list''s own major definition (page 14) also counts ''waste development'';
+  the standard major-development rule is used.'
 review-status: unverified
 field-status: {}

@@ -4,31 +4,81 @@ required-if:
   all:
   - application-type:
       in:
+      - mineral-extraction
       - mineral-app
       - waste-dev
       - reg-3
+      - s73
   - any:
     - site:
         in:
         - scheduled-monument
-        - park-and-garden
-        - listed-building
-        - conservation-area
-        - flood-risk-zone
-        description: Within or within 250m of a Scheduled Monument or registered park, affecting a listed
-          building or conservation area, or in flood zone 2 or 3.
+        description: Within the boundary of a Scheduled Monument.
     - condition:
-        field: site-area-non-residential
-        operator: '>'
-        value: 1
-        description: A greenfield site over 1 hectare.
+        field: distance-to-scheduled-monument
+        operator: <=
+        value: 250
+        description: Within 250m of a Scheduled Monument.
+    - site:
+        in:
+        - park-and-garden
+        description: Within the boundary of a Registered Park/Garden.
+    - condition:
+        field: distance-to-registered-park-garden
+        operator: <=
+        value: 250
+        description: Within 250m of a Park/Garden on Historic England's Register.
+    - application-type:
+        in:
+        - lbc
+    - site:
+        in:
+        - conservation-area
+        description: Within a Conservation Area.
+    - site:
+        in:
+        - flood-risk-zone
+        description: Within flood zones 2 or 3.
+    - all:
+      - condition:
+          field: greenfield-site
+          value: true
+          description: Greenfield site.
+      - condition:
+          field: site-area-non-residential
+          operator: '>'
+          value: 1
+          description: More than 1ha in area.
 source-url: https://www.westsussex.gov.uk/media/e2clz34k/local_list.pdf
+policy: JMLP Policy M14; WLP Policy W15
+source-text: 'Archaeological Assessment Applications: An Archaeological Desk -Based Assessment appropriate
+  to the nature of the proposed development, which must include and take account of relevant information
+  from the Historic Environment Record database ... within the boundary of/within 250m of a Scheduled
+  Monument;  within the boundary of/within 250m of a Park/Garden on Historic England’s Register of Parks
+  and Gardens of Special Historic Interest;  involving Listed Building Consent;  within a Conservation
+  Area;  within flood zones 2 or 3; and/or  on Greenfield sites of more than 1ha in area.'
 must-include:
-- item: Relevant information from the Historic Environment Record (WSCC's, or Chichester District Council's
+- item: Relevant Historic Environment Record information (WSCC HER; Chichester District Council's HER
     for Chichester District)
   level: must
-confidence: medium
-notes: 'Audit (wrong_trigger): the workbook quoted the ''What is required'' column. Triggers from the
-  audit.'
+- item: Archaeological interest of known heritage assets and their significance
+  level: must
+- item: Potential of the site to contain presently unknown surviving archaeological heritage assets
+  level: must
+- item: Assessment of positive and negative impacts of the development, with any harm clearly justified
+  level: must
+- item: Proposals for further investigation, where appropriate
+  level: should
+- item: Mitigation/enhancement measures
+  level: must
+confidence: high
+notes: 'Local List for the Validation of Planning Applications (November 2025), Table 2, ''Archaeological
+  Assessment'' row, p. 11. The lbc branch stands for ''involving Listed Building Consent''. The list also
+  points to Archaeological Notification Areas (red/amber alerts) as a reason to request an HER search,
+  but does not make them a trigger. Application types: the County Council only deals with minerals and
+  waste applications and its own (Regulation 3) development, so branches use mineral-extraction, mineral-app,
+  waste-dev and reg-3; s73 is included because the list covers variation of condition applications (its
+  Planning Statement row asks S73 applications to explain the amendments). The list does not split requirements
+  by application type beyond the triggers.'
 review-status: unverified
 field-status: {}

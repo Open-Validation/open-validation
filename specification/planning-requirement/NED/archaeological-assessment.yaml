@@ -1,15 +1,125 @@
 reference: archaeological-assessment
 local-authority: NED
-source-url: https://www.ne-derbyshire.gov.uk/documents/ne-validation-local-list-pdf-908kb/download
-source-text: form of archaeological assessment (Historic environment - GOV.UK para 041) If your proposals
-  will lead to significant archaeological impacts then the local planning authority may attach planning
-  conditions requiring you to arrange an appropriate form of archaeological investigation and recording,
-  in line with NPPF para 211.
-confidence: low
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Audit (outdated_link):
-  the council adopted an update to its checklist on 3 July 2025 (minimum thresholds for technical reports
-  on majors, design codes and masterplans, Design Review, self-build and BNG). The workbook''s file is
-  probably the March 2025 consultation version. The audit couldn''t read this council''s list, so its
-  contents weren''t checked.'
+required-if:
+  all:
+  - application-type:
+      in:
+      - hh
+      - full
+      - outline
+      - reserved-matters
+  - any:
+    - site:
+        in:
+        - historic-environment-record
+        - scheduled-monument
+        description: Development known to be on or adjacent to a heritage asset of archaeological interest.
+    - condition:
+        field: archaeological-tier
+        operator: <=
+        value: 1
+        description: 'Tier 1: Scheduled Monument on or immediately adjacent to the site.'
+    - all:
+      - condition:
+          field: archaeological-tier
+          operator: <=
+          value: 2
+          description: Tier 2 (or Tier 1) site.
+      - any:
+        - ref: major-development
+        - all:
+          - condition:
+              field: minor-development
+              value: true
+              description: Minor development.
+          - condition:
+              field: floorspace
+              operator: '>'
+              value: 100
+              description: Minor development with new build or extended floor space over 100 sq m (otherwise
+                treated as householder).
+    - all:
+      - condition:
+          field: archaeological-tier
+          operator: <=
+          value: 3
+          description: Tier 3 (or higher) site.
+      - ref: major-development
+    - all:
+      - condition:
+          field: archaeological-tier
+          operator: <=
+          value: 4
+          description: Tier 4 (or higher) site.
+      - any:
+        - condition:
+            field: site-area-residential
+            operator: '>'
+            value: 5
+            description: Very large major over 5 ha.
+        - condition:
+            field: site-area-non-residential
+            operator: '>'
+            value: 5
+            description: Very large major over 5 ha.
+source-url: https://www.ne-derbyshire.gov.uk/documents/ne-validation-local-list-aug-2024-pdf-869kb/viewdocument/4793
+policy: Local Plan Policies SDC5, SDC6, SDC7, SDC8 and SDC9; NPPF Part 16
+source-text: Applications for development known to be on or adjacent to a heritage asset of archaeological
+  interest. ... As a minimum an archaeological desk-based assessment should be submitted and where appropriate,
+  a suitable field evaluation that includes an assessment of the character, condition and extent of any
+  archaeological remains undertaken. ... Advice on this aspect of the validation process is given at Appendix
+  C. ... Once you’ve worked out which tier your site is in, check the table below to see whether you need
+  to submit archaeological information with your planning application.
+must-include:
+- item: An archaeological desk-based assessment, as a minimum
+  level: must
+- item: A suitable field evaluation assessing the character, condition and extent of any remains
+  level: should
+  required-if:
+    any:
+    - condition:
+        field: archaeological-tier
+        operator: <=
+        value: 1
+        description: Tier 1 site (minor or major development).
+    - all:
+      - condition:
+          field: archaeological-tier
+          operator: <=
+          value: 2
+          description: Tier 2 site.
+      - ref: major-development
+    - discretionary
+- item: Geophysics, for Tier 3 large majors (over 2 ha) and Tier 4 very large majors (over 5 ha)
+  level: should
+  required-if:
+    condition:
+      field: archaeological-tier
+      operator: <=
+      value: 4
+      description: Tier 3 or 4 large or very large major site.
+- item: A built heritage appraisal for undesignated buildings (Tier 3 major)
+  level: should
+  required-if:
+    condition:
+      field: archaeological-tier
+      operator: <=
+      value: 3
+      description: Tier 3 major site with undesignated buildings.
+- item: Satisfactory provision for the evaluation, excavation, recording and interpretation of any remains
+  level: should
+- item: The Historic Environment Record consulted, as a minimum
+  level: should
+- item: Prepared by suitably accredited and experienced heritage professionals (CIfA for archaeology,
+    IHBC for historic buildings)
+  level: should
+confidence: medium
+notes: 'North East Derbyshire District Council Local Validation Checklist (March 2025). Table Two item
+  2.15, p. 22, and Appendix C ''Archaeology and the planning process'', p. 42-47 (tiers 1-5 and the tier/size
+  table on p. 45-46: Tier 1 householder needs a professional heritage impact assessment; Tier 1 minor/major
+  and Tier 2 major need DBA and field evaluation; Tier 2 minor (over 100 sq m) and Tier 3 major need a
+  DBA; Tier 3 large major (over 2 ha) DBA and geophysics; Tier 4 very large major (over 5 ha) DBA/geophysics).
+  The appendix says archaeological potential varies case by case. Application types follow the heritage
+  row of the Table Three matrix.'
 review-status: unverified
 field-status: {}
