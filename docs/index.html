@@ -175,6 +175,7 @@ body.patterns .badge.st-incorrect, body.patterns td.tint.st-incorrect { backgrou
 .bars { list-style: none; margin: 0; padding: 0; }
 .barrow { width: 100%; display: grid; grid-template-columns: minmax(0, 11rem) 1fr 5.5rem; gap: 10px; align-items: center; background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 3px 4px; color: var(--text); text-align: left; font-size: 13px; cursor: pointer; }
 .barrow:hover, .barrow:focus-visible { border-color: var(--line-soft); background: var(--grid); }
+.barrow[aria-pressed="true"] { border-color: var(--accent); }
 .bars [data-req] { cursor: default; }
 .bname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bname small { display: block; color: var(--text-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
 .btrack { height: 10px; } .bfill { display: block; height: 100%; background: #338ced; border-radius: 0 4px 4px 0; }
@@ -401,7 +402,7 @@ var S = {
   councils: {}, lpaYaml: {}, confirmed: {},
   lpa: "", chosen: [], tab: "", q: "", site: {},
   highlight: "", patterns: false, review: false, pending: [], sort: {}, statusFilter: "", browseFile: "",
-  mapMode: "progress", stats: null, metric: "total", statType: "*", rankDir: "top", statBin: -1,   // the map's statistics view
+  mapMode: "progress", stats: null, metric: "total", statType: "*", topic: "*", bespoke: null, rankDir: "top", statBin: -1,   // the map's statistics view
   user: null, fixedFlags: [], barNote: ""   // the signed-in checker (accounts), and their incorrect flags that have since been fixed
 };
 
@@ -812,7 +813,8 @@ function writeHash(replace) {
   if (S.tab === "map" && S.mapMode === "stats") {
     p.push("view=stats");
     if (S.metric !== "total") p.push("metric=" + S.metric);
-    if (S.statType !== "*") p.push("stype=" + encodeURIComponent(S.statType));
+    if (S.statType !== "*" && METRICS[S.metric].typed) p.push("stype=" + encodeURIComponent(S.statType));
+    if (S.topic !== "*" && S.metric === "unmapped") p.push("topic=" + encodeURIComponent(S.topic));
   }
   Object.keys(S.site).sort().forEach(function (f) {
     var v = S.site[f]; if (!isSet(v)) return;
@@ -830,10 +832,11 @@ function readHash() {
     S.mapMode = p.view === "stats" ? "stats" : "progress";
     S.metric = METRICS[p.metric] ? p.metric : "total";
     S.statType = p.stype || "*";
+    S.topic = p.topic || "*";
   }
   S.site = {};
   Object.keys(p).forEach(function (k) {
-    if (["lpa", "type", "tab", "q", "view", "metric", "stype"].indexOf(k) !== -1) return;
+    if (["lpa", "type", "tab", "q", "view", "metric", "stype", "topic"].indexOf(k) !== -1) return;
     var v = p[k]; S.site[k] = v === "yes" ? true : v === "no" ? false : (fieldKind(k) === "number" ? Number(v) : v);
   });
 }
@@ -1039,9 +1042,9 @@ function legendCounts() {
 }
 function renderMap(panel) {
   var stats = S.mapMode === "stats";
-  if (stats && !S.stats) {
+  if (stats && (!S.stats || (S.metric === "unmapped" && !S.bespoke))) {
     panel.innerHTML = loadingState("Loading the requirement statistics…");
-    loadStats().then(function () { if (S.tab === "map") renderMap(panel); })
+    loadStats().then(function () { return S.metric === "unmapped" ? loadBespoke() : null; }).then(function () { if (S.tab === "map") renderMap(panel); })
       .catch(function () { S.mapMode = "progress"; panel.innerHTML = ""; renderMap(panel); });
     return;
   }
@@ -1170,7 +1173,7 @@ var METRICS = {
   discretion: { label: "Left to officer discretion", typed: true,
     help: "Requirements where the list leaves some or all cases to the officer's judgement (\"may be required\", \"where appropriate\"), so an applicant can't tell in advance." },
   unmapped: { label: "Bespoke items", typed: false,
-    help: "Local items that don't match any standard document type: a sign of a list written its own way. Not split by application type." },
+    help: "Local items that don't match any standard document type: a sign of a list written its own way. Pick a topic to see who asks for, say, a structural survey. Not split by application type, because these items don't record one." },
   age: { label: "Age of the list (years)", typed: false, unit: " yrs",
     help: "Whole years since the date on the council's validation list. Not split by application type." }
 };
@@ -1203,7 +1206,7 @@ function statValue(code, metric, type) {
     case "share": return total ? Math.round(100 * t[1] / total) : null;
     case "beyond": return total - t[1];
     case "discretion": return t[2];
-    case "unmapped": return u;
+    case "unmapped": return S.topic === "*" || !S.bespoke ? u : ((S.bespoke.by[code] || {})[S.topic] || []).length;
     case "age":
       var d = String(r["list-date"] || ""); if (!/^\d{4}/.test(d)) return null;
       var when = new Date(d.length === 4 ? d + "-07-01" : d.length === 7 ? d + "-15" : d);
@@ -1254,10 +1257,11 @@ function statTip(f) {
     "No local list: this council asks only for the national requirements";
   if (!r || v == null) return S.metric === "age" && r && r.coverage === "covered" ? "No list date" : "No data yet";
   var rank = statRank(code), m = METRICS[S.metric];
-  return esc(m.label) + ": <strong>" + esc(fmtStat(v)) + "</strong>" + (m.typed && S.statType !== "*" ? " for " + esc(typeName(S.statType).toLowerCase()) : "") +
+  return esc(m.label) + (S.metric === "unmapped" && S.topic !== "*" ? " on " + esc(topicName(S.topic).toLowerCase()) : "") + ": <strong>" + esc(fmtStat(v)) + "</strong>" + (m.typed && S.statType !== "*" ? " for " + esc(typeName(S.statType).toLowerCase()) : "") +
     "<br>" + ordinal(rank) + " highest of " + S.statScale.list.length +
     (m.typed ? "<br>" + esc(statBreakdown(code)) : "") +
     (S.metric === "age" ? "<br>List date: " + esc(r["list-date"]) : "") +
+    (S.metric === "unmapped" && S.topic !== "*" && v ? "<br>" + ((S.bespoke.by[code] || {})[S.topic] || []).slice(0, 3).map(function (n) { return "• " + esc(n); }).join("<br>") + (v > 3 ? "<br>…and " + (v - 3) + " more" : "") : "") +
     (r["data-stage"] === "scraping-in-progress" ? "<br><em>Early AI extract: rough figures</em>" : "");
 }
 function statTypeOptions() {
@@ -1268,13 +1272,41 @@ function statTypeOptions() {
     return '<option value="' + esc(t) + '"' + (t === S.statType ? " selected" : "") + ">" + esc(typeName(t)) + "</option>";
   }).join("");
 }
+// Bespoke items (data/unmapped-requirement.csv): each has a suggested id saying what kind of document it is,
+// which the Topic filter uses. by: {council: {topic: [local names]}}; topics: [[topic, councils]], most common first.
+var NO_TOPIC = "-";
+function loadBespoke() {
+  if (S.bespoke) return Promise.resolve(S.bespoke);
+  return fetchCSV(ROOT + "/data/unmapped-requirement.csv").then(function (rows) {
+    var by = {}, count = {};
+    rows.forEach(function (r) {
+      var t = r["suggested-id"] || NO_TOPIC, c = (by[r["local-authority"]] = by[r["local-authority"]] || {});
+      if (!c[t]) count[t] = (count[t] || 0) + 1;
+      (c[t] = c[t] || []).push(r["local-name"]);
+    });
+    var topics = Object.keys(count).map(function (t) { return [t, count[t]]; })
+      .sort(function (a, b) { return b[1] - a[1] || topicName(a[0]).localeCompare(topicName(b[0])); });
+    S.bespoke = { by: by, topics: topics };
+    if (S.topic !== "*" && !count[S.topic]) S.topic = "*";
+    return S.bespoke;
+  });
+}
+function topicName(t) { return t === NO_TOPIC ? "No suggested topic" : (S.reqs[t] && S.reqs[t].name) || tidy(t); }
+function topicOptions() {
+  // Only topics at least 5 councils share (most of the 950 are one council's own wording), plus the chosen one
+  var list = (S.bespoke ? S.bespoke.topics : []).filter(function (t) { return t[0] !== NO_TOPIC && (t[1] >= 5 || t[0] === S.topic); });
+  return '<option value="*">All topics</option><optgroup label="Topics 5 or more councils share">' + list.map(function (t) {
+    return '<option value="' + esc(t[0]) + '"' + (t[0] === S.topic ? " selected" : "") + ">" + esc(topicName(t[0])) + " (" + t[1] + ")</option>";
+  }).join("") + "</optgroup>";
+}
 function statsControlsHTML() {
   var sc = computeStatScale(), m = METRICS[S.metric], maxN = Math.max.apply(null, sc.bins.map(function (b) { return b.n; }).concat([1]));
   var none = S.lpas.length - sc.list.length;
   return '<h3>Requirement statistics</h3>' +
     '<label class="field" style="margin-top:8px">Measure<select class="input" id="statMetric">' +
     Object.keys(METRICS).map(function (k) { return '<option value="' + k + '"' + (k === S.metric ? " selected" : "") + ">" + esc(METRICS[k].label) + "</option>"; }).join("") + "</select></label>" +
-    '<label class="field" style="margin-top:8px">Application type<select class="input" id="statType"' + (m.typed ? "" : " disabled") + ">" + statTypeOptions() + "</select></label>" +
+    (S.metric === "unmapped" ? '<label class="field" style="margin-top:8px">Topic<select class="input" id="statTopic">' + topicOptions() + "</select></label>" :
+      '<label class="field" style="margin-top:8px">Application type<select class="input" id="statType"' + (m.typed ? "" : " disabled") + ">" + statTypeOptions() + "</select></label>") +
     '<p class="muted stathelp">' + esc(m.help) + "</p>" +
     '<ul class="hist" aria-label="Colour key: how many councils fall in each range">' + sc.bins.map(function (b, i) {
       var label = (b.lo === b.hi ? b.lo : b.lo + "–" + b.hi) + (m.unit || "");
@@ -1282,7 +1314,7 @@ function statsControlsHTML() {
         '</span><span class="hbar"><span style="width:' + (100 * b.n / maxN).toFixed(1) + '%"></span></span><span class="count">' + b.n + "</span></button></li>";
     }).join("") +
     '<li><span class="nodata"><span class="swatch" style="--c:' + NO_DATA + '"></span><span class="range">No data</span><span></span><span class="count">' + none + "</span></span></li></ul>" +
-    '<p class="muted" style="font-size:13px;margin:8px 0 0">Each colour holds about the same number of councils. Click a range to pick those councils out on the map.</p>';
+    '<p class="muted" style="font-size:13px;margin:8px 0 0">The colours split the councils into groups of about equal size, as far as the numbers allow. Click a range to pick those councils out on the map.</p>';
 }
 function barRow(label, value, pct, attrs, sub) {
   return '<li><button type="button" class="barrow" ' + attrs + '><span class="bname">' + esc(label) + (sub ? "<small>" + esc(sub) + "</small>" : "") +
@@ -1291,7 +1323,7 @@ function barRow(label, value, pct, attrs, sub) {
 function median(list) { return list.length ? d3.quantileSorted(list, 0.5) : null; }
 function statsChartsHTML() {
   var sc = S.statScale, m = METRICS[S.metric], type = statTypeNow();
-  var forType = m.typed && type !== "*" ? " for " + typeName(type).toLowerCase() : "";
+  var forType = m.typed && type !== "*" ? " for " + typeName(type).toLowerCase() : S.metric === "unmapped" && S.topic !== "*" ? ": " + topicName(S.topic).toLowerCase() : "";
   var codes = Object.keys(sc.vals).sort(function (a, b) { return sc.vals[b] - sc.vals[a] || S.lpaByCode[a].name.localeCompare(S.lpaByCode[b].name); });
   if (!codes.length) return '<section class="statpanel">' + emptyState("No council has data for this measure and application type yet.") + "</section>";
   var max = sc.list[sc.list.length - 1] || 1, med = median(sc.list);
@@ -1316,6 +1348,14 @@ function statsChartsHTML() {
         nat ? (nat === n ? "Already on the national list" : "Already national for " + nat + " of them") : "");
     }).join("") + "</ol>" +
     '<p class="muted small">How many of the ' + withData + " councils with data ask for each document" + (reqType !== "*" ? " on this application type" : "") + ".</p></div>";
+  if (S.metric === "unmapped" && S.bespoke) {
+    var withList = S.lpas.filter(function (r) { return r.coverage === "covered"; }).length || 1;
+    reqCard = '<div class="card statcard"><div class="cardhead"><h3>Most common bespoke topics</h3></div>' +
+      '<ol class="bars">' + S.bespoke.topics.filter(function (t) { return t[0] !== NO_TOPIC; }).slice(0, 15).map(function (t) {
+        return barRow(topicName(t[0]), t[1] + " (" + Math.round(100 * t[1] / withList) + "%)", 100 * t[1] / withList, 'data-topic="' + esc(t[0]) + '"' + (t[0] === S.topic ? ' aria-pressed="true"' : ""));
+      }).join("") + "</ol>" +
+      '<p class="muted small">How many councils have a bespoke item on each topic. Click one to map it.</p></div>';
+  }
   // Every council, every measure (the accessible table view)
   var keys = Object.keys(METRICS);
   var table = '<details class="card statcard"><summary>All ' + codes.length + " councils as a table" + esc(forType) + '</summary><div class="tablewrap"><table class="stattable"><thead><tr><th scope="col">Council</th>' +
@@ -1333,7 +1373,9 @@ function statsChartsHTML() {
 function wireStats(panel) {
   function redraw() { writeHash(true); renderMap(panel); }
   $("#statMetric").addEventListener("change", function (e) { S.metric = e.target.value; S.statBin = -1; redraw(); });
-  $("#statType").addEventListener("change", function (e) { S.statType = e.target.value; S.statBin = -1; redraw(); });
+  if ($("#statType")) $("#statType").addEventListener("change", function (e) { S.statType = e.target.value; S.statBin = -1; redraw(); });
+  if ($("#statTopic")) $("#statTopic").addEventListener("change", function (e) { S.topic = e.target.value; S.statBin = -1; redraw(); });
+  panel.querySelectorAll(".bars [data-topic]").forEach(function (b) { b.addEventListener("click", function () { S.topic = S.topic === b.dataset.topic ? "*" : b.dataset.topic; S.statBin = -1; redraw(); }); });
   panel.querySelectorAll(".hist button[data-bin]").forEach(function (b) { b.addEventListener("click", function () { var i = Number(b.dataset.bin); S.statBin = S.statBin === i ? -1 : i; renderMap(panel); }); });
   panel.querySelectorAll("[data-rank]").forEach(function (b) { b.addEventListener("click", function () { S.rankDir = b.dataset.rank; renderMap(panel); }); });
   panel.querySelectorAll(".statpanel [data-code]").forEach(function (b) { b.addEventListener("click", function () { selectCouncil(b.dataset.code, "table"); }); });
@@ -1342,6 +1384,8 @@ function wireStats(panel) {
     b.addEventListener("mousemove", function (e) {
       var html;
       if (b.dataset.code) { var c = b.dataset.code; html = "<strong>" + esc(S.lpaByCode[c].name) + "</strong><br>" + statTip({ properties: { code: c, name: S.lpaByCode[c].name } }); }
+      else if (b.dataset.topic) { var t = S.bespoke.topics.find(function (x) { return x[0] === b.dataset.topic; });
+        html = "<strong>" + esc(topicName(t[0])) + "</strong><br>" + t[1] + " councils have a bespoke item on this topic<br>Click to show them on the map"; }
       else { var id = b.dataset.req, rt = METRICS[S.metric].typed ? statTypeNow() : "*", n = S.stats.requirements[rt][id];
         html = "<strong>" + esc(reqName(id)) + "</strong><br>" + n[0] + " councils ask for it" + (n[1] ? "<br>" + n[1] + " of them already have it on the national list" : "<br>Not on the national list"); }
       tip.innerHTML = html; tip.hidden = false; tip.style.position = "absolute";
