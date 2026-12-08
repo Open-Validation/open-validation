@@ -160,6 +160,7 @@ body.patterns .badge.st-incorrect, body.patterns td.tint.st-incorrect { backgrou
 .stathelp { font-size: 13px; margin: 10px 0 0; }
 .hist { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .legend .hist li button, .hist .nodata { width: 100%; display: grid; grid-template-columns: 18px 72px 1fr 34px; gap: 8px; align-items: center; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px 6px; color: var(--text); text-align: left; font-size: 13px; }
+.legend .hist .nodata { grid-template-columns: 18px 1fr 34px; }
 .hist button { cursor: pointer; } .hist button:hover { border-color: var(--line-soft); } .hist button[aria-pressed="true"] { border-color: var(--accent); }
 .hist .swatch { width: 18px; height: 18px; border-radius: 4px; background: var(--c); border: 1px solid var(--line-soft); }
 .hist .hbar { height: 6px; background: var(--grid); border-radius: 0 4px 4px 0; overflow: hidden; } .hist .hbar span { display: block; height: 100%; background: var(--text-muted); border-radius: 0 4px 4px 0; }
@@ -187,6 +188,8 @@ p.small, .muted.small { font-size: 12px; margin: 8px 0 0; }
 .stattable { border-collapse: collapse; width: 100%; font-size: 13px; }
 .stattable th, .stattable td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft); text-align: left; }
 .stattable .num { text-align: right; font-family: var(--mono); } .stattable thead th { color: var(--text-muted); font-weight: 600; vertical-align: bottom; }
+.nattoggle { margin: 4px 0 10px; font-size: 14px; } .nattoggle > .muted { margin-left: 6px; } .nattoggle p { margin: 6px 0 0; font-size: 13px; }
+td.natrow { background: rgba(255,255,255,0.03); }
 .stattable tbody th { font-weight: 400; } .stattable button.linkish { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; text-align: left; text-decoration: underline; font: inherit; } .statabout { max-width: 80ch; }
 
 /* ===== Cards and results ===== */
@@ -403,7 +406,7 @@ var S = {
   councils: {}, lpaYaml: {}, confirmed: {},
   lpa: "", chosen: [], tab: "", q: "", site: {},
   highlight: "", patterns: false, review: false, pending: [], sort: {}, statusFilter: "", browseFile: "",
-  mapMode: "progress", stats: null, metric: "total", statType: "*", topic: "*", bespoke: null, rankDir: "top", statBin: -1,   // the map's statistics view
+  showNational: false, mapMode: "progress", stats: null, metric: "total", statType: "*", topic: "*", bespoke: null, rankDir: "top", statBin: -1,   // the map's statistics view
   user: null, fixedFlags: [], barNote: ""   // the signed-in checker (accounts), and their incorrect flags that have since been fixed
 };
 
@@ -733,6 +736,9 @@ function fileIds(code) {
   var prefix = "specification/planning-requirement/" + code + "/";
   return localIndex().then(function (idx) {
     if (idx[code]) return Object.keys(idx[code]);
+    // The index lists every council that has requirement files, so a council missing from a loaded index
+    // has none (e.g. Welsh councils that use only the national lists): don't go looking file by file.
+    if (Object.keys(idx).length) return [];
     return githubTree().then(function (tree) {
       if (tree && tree.indexOf(prefix + "_lpa.yaml") !== -1) {
         return tree.filter(function (p) { return p.indexOf(prefix) === 0 && /\.yaml$/.test(p) && !/_lpa\.yaml$/.test(p); })
@@ -811,6 +817,7 @@ function writeHash(replace) {
   if (S.chosen.length) p.push("type=" + S.chosen.map(encodeURIComponent).join(","));
   if (S.tab) p.push("tab=" + S.tab);
   if (S.q) p.push("q=" + encodeURIComponent(S.q));
+  if (S.showNational && S.tab === "table") p.push("national=yes");
   if (S.tab === "stats") {
     if (S.metric !== "total") p.push("metric=" + S.metric);
     if (S.statType !== "*" && METRICS[S.metric].typed) p.push("stype=" + encodeURIComponent(S.statType));
@@ -829,6 +836,7 @@ function readHash() {
   if (p.tab === "map" && p.view === "stats") p.tab = "stats";   // links from when Statistics was a switch on the Map tab
   S.tab = ["map", "councils", "results", "table", "browse", "stats"].indexOf(p.tab) !== -1 ? p.tab : (S.lpa ? (SHOW_RESULTS ? "results" : "table") : "map");
   if (S.tab === "results" && !SHOW_RESULTS) S.tab = S.lpa ? "table" : "map";
+  S.showNational = p.national === "yes";
   if (S.tab === "stats") {
     S.metric = METRICS[p.metric] ? p.metric : "total";
     S.statType = p.stype || "*";
@@ -836,7 +844,7 @@ function readHash() {
   }
   S.site = {};
   Object.keys(p).forEach(function (k) {
-    if (["lpa", "type", "tab", "q", "view", "metric", "stype", "topic"].indexOf(k) !== -1) return;
+    if (["lpa", "type", "tab", "q", "view", "metric", "stype", "topic", "national"].indexOf(k) !== -1) return;
     var v = p[k]; S.site[k] = v === "yes" ? true : v === "no" ? false : (fieldKind(k) === "number" ? Number(v) : v);
   });
 }
@@ -1109,7 +1117,7 @@ function drawMap() {
       if (S.mapMode === "stats") { var b = statBinOf(f.properties.code); return "lpa" + (b < 0 ? " out" : "") + (S.statBin >= 0 && b !== S.statBin ? " dim" : "") + (f.properties.code && f.properties.code === S.lpa ? " selected" : ""); }
       var s = mapStatus(f.properties.code, f.properties.nation); return "lpa st-" + s + (s === "out" ? " out" : "") + (S.highlight && S.highlight !== s ? " dim" : "") + (f.properties.code && f.properties.code === S.lpa ? " selected" : ""); })
     .attr("fill", function (f) {
-      if (S.mapMode === "stats") { var b = statBinOf(f.properties.code); return b < 0 ? NO_DATA : S.statScale.colours[b]; }
+      if (S.mapMode === "stats") { var b = statBinOf(f.properties.code); return b < 0 ? (notComparable(f.properties.code) ? "url(#p-scraping)" : NO_DATA) : S.statScale.colours[b]; }
       var s = mapStatus(f.properties.code, f.properties.nation); return s === "scraping" || (S.patterns && s !== "out" && s !== "unverified") ? "url(#p-" + s + ")" : FILL[s]; })
     .attr("tabindex", function (f) { return f.properties.code ? 0 : -1; })
     .attr("role", "button")
@@ -1160,7 +1168,7 @@ var METRICS = {
   local: { label: "Local requirements", typed: true,
     help: "Requirements not on the national list for that application type." },
   discretion: { label: "Left to officer discretion", typed: true,
-    help: "Requirements the list leaves to the planning officer's judgement in some or all cases, for example \"may be required\" or \"where appropriate\"." },
+    help: "Requirements the list leaves to the planning officer's judgement in some or all cases, for example \"may be required\" or \"where appropriate\". Welsh councils aren't compared: there, a council's own list only binds major development." },
   unmapped: { label: "Bespoke items", typed: false,
     help: "Local items that don't match a standard document type. Pick a topic to see who asks for, say, a structural survey. Not split by application type, because these items don't record one." },
   age: { label: "Age of the list (years)", typed: false, unit: " yrs",
@@ -1188,6 +1196,7 @@ function statTriple(code, type) {
 function statValue(code, metric, type) {
   metric = metric || S.metric; type = type || statTypeNow();
   var r = S.lpaByCode[code]; if (!r || r.coverage !== "covered" || !S.stats || !S.stats.councils[code]) return null;
+  if (metric === "discretion" && notComparable(code)) return null;
   var c = S.stats.councils[code], u = c.u || 0, t = statTriple(code, type), total = t[0] + (type === "*" ? u : 0);
   switch (metric) {
     case "total": return total;
@@ -1201,6 +1210,13 @@ function statValue(code, metric, type) {
   }
   return null;
 }
+// In Wales a council's own list only binds major development (article 22(4), DMP (Wales) Order 2012), so its
+// requirements are "may be asked for" on smaller applications by law. Discretion counts aren't comparable there.
+function notComparable(code, metric) {
+  var r = S.lpaByCode[code];
+  return (metric || S.metric) === "discretion" && !!r && r.region === "Wales" && r.coverage === "covered";
+}
+var WALES_DISCRETION = "Not comparable in Wales: a council's own list only binds major development there, so on smaller applications its requirements are always \"may be asked for\".";
 function fmtStat(v, metric) { return v == null ? "No data" : v + ((METRICS[metric || S.metric].unit) || ""); }
 function ordinal(n) { var s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 // Values, ranks and colour classes (quantiles, so each colour holds about the same number of councils)
@@ -1240,6 +1256,7 @@ function statTip(f) {
   var p = f.properties, code = p.code;
   if (p.nation && p.nation !== "England" && p.nation !== "Wales") return "Not covered: " + esc(p.nation) + " has its own planning system";
   var r = S.lpaByCode[code], v = code ? S.statScale.vals[code] : null;
+  if (code && notComparable(code)) return esc(WALES_DISCRETION);
   if (r && nationalOnly(code) && S.metric !== "age") return (v == null ? "" : esc(METRICS[S.metric].label) + ": <strong>" + esc(fmtStat(v)) + "</strong><br>") +
     "No local list: this council uses the national requirements";
   if (!r || v == null) return S.metric === "age" && r && r.coverage === "covered" ? "No list date" : "No data yet";
@@ -1296,7 +1313,7 @@ function statsWarningHTML() {
 }
 function statsControlsHTML() {
   var sc = computeStatScale(), m = METRICS[S.metric], maxN = Math.max.apply(null, sc.bins.map(function (b) { return b.n; }).concat([1]));
-  var none = S.lpas.length - sc.list.length;
+  var nc = S.lpas.filter(function (r) { return notComparable(r.code); }).length, none = S.lpas.length - sc.list.length - nc;
   return '<h3>Requirement statistics</h3>' +
     '<label class="field" style="margin-top:8px">Measure<select class="input" id="statMetric">' +
     Object.keys(METRICS).map(function (k) { return '<option value="' + k + '"' + (k === S.metric ? " selected" : "") + ">" + esc(METRICS[k].label) + "</option>"; }).join("") + "</select></label>" +
@@ -1308,7 +1325,8 @@ function statsControlsHTML() {
       return '<li><button type="button" data-bin="' + i + '" aria-pressed="' + (S.statBin === i) + '"><span class="swatch" style="--c:' + sc.colours[i] + '"></span><span class="range">' + esc(label) +
         '</span><span class="hbar"><span style="width:' + (100 * b.n / maxN).toFixed(1) + '%"></span></span><span class="count">' + b.n + "</span></button></li>";
     }).join("") +
-    '<li><span class="nodata"><span class="swatch" style="--c:' + NO_DATA + '"></span><span class="range">No data</span><span></span><span class="count">' + none + "</span></span></li></ul>" +
+    '<li><span class="nodata"><span class="swatch" style="--c:' + NO_DATA + '"></span><span class="range">No data</span><span class="count">' + none + "</span></span></li>" +
+    (nc ? '<li><span class="nodata"><span class="swatch" style="--c:' + NO_DATA + ';background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 2px,transparent 2px 6px)"></span><span class="range">Not comparable (Wales)</span><span class="count">' + nc + "</span></span></li>" : "") + "</ul>" +
     '<p class="muted" style="font-size:13px;margin:8px 0 0">The colours split the councils into groups of about equal size, as far as the numbers allow. Click a range to pick those councils out on the map.</p>';
 }
 function barRow(label, value, pct, attrs, sub) {
@@ -1439,7 +1457,7 @@ function loadAllLpaYaml(codes, panel) {
 // ======================================================================
 function renderTable(panel, council) {
   var cols = [["requirement", "Requirement"], ["application-type", "Application types"], ["applies", "Applies to"], ["required-if", "When required"], ["must-include", "Must show"],
-    ["policy", "Policy"], ["source-text", "Council's wording"], ["source-url", "Source"]];
+    ["policy", "Policy"], ["source-text", S.showNational ? "Wording" : "Council's wording"], ["source-url", "Source"]];
   var rows = filtered(council.files).map(function (f) {
     var d = f.data, types = cellValue(d, "application-type");
     return { code: S.lpa, file: f.id, d: d, status: rowStatus(d, S.lpa, f.id, REQ_CELLS), cells: {
@@ -1449,11 +1467,15 @@ function renderTable(panel, council) {
       policy: d.policy || "", "source-text": d["source-text"] || "", "source-url": d["source-url"] || "" } };
   }).filter(function (r) { return !S.statusFilter || REQ_CELLS.some(function (c) { return !isEmpty(cellValue(r.d, c)) && cellStatus(r.d, r.code, r.file, c).status === S.statusFilter; }); })
     .filter(function (r) { return !S.tagFilter || appliesTo(r.d["required-if"]).some(function (t) { return tagKeys(t).indexOf(S.tagFilter) >= 0; }); });
+  var natRows = S.showNational && !S.statusFilter ? nationalTableRows() : [];
+  rows = rows.concat(natRows);
   var counts = {}; council.files.forEach(function (f) { REQ_CELLS.forEach(function (c) { if (!isEmpty(cellValue(f.data, c))) { var s = cellStatus(f.data, S.lpa, f.id, c).status; counts[s] = (counts[s] || 0) + 1; } }); });
   var html = councilPanel(council) + '<div class="toolbar"><div><h2 style="margin:0">Requirements</h2><p class="muted" style="margin:4px 0 0">' + council.files.length + " requirement files. Every cell is tinted by its review status" + (S.review ? "; tap a cell to mark it." : ".") + "</p></div>" + statusFilterHTML() + "</div>" + countsHTML(counts) +
     (S.tagFilter ? '<p class="filterbar">Showing requirements that apply to: <span class="chip-ans">' + esc(S.tagFilter === "always" ? "All applications" : S.tagFilter === "discretionary" ? "Any site – council's discretion" : S.tagFilter === "any-site" ? "All sites" : fieldLabel(S.tagFilter)) +
       '<button type="button" id="clearTag" aria-label="Show all requirements">✕</button></span></p>' : "");
+  html += nationalToggleHTML(council, natRows.length);
   html += tableHTML(cols, sortRows(rows, "table", cols), function (row, key) {
+    if (row.national) return nationalCellHTML(row, key);
     if (key === "applies") return "<td>" + tagsHTML(row.d["required-if"], true) + "</td>";   // worked out from the rule, so not a cell of its own
     if (key === "requirement") return cellTD(row.d, row.code, row.file, key, badge(row.status) + "<br><strong>" + esc(row.cells.requirement) + '</strong> <span class="mono muted">' + esc(row.file) + "</span>");
     if (key === "source-url") return cellTD(row.d, row.code, row.file, key, row.cells[key] ? '<a href="' + esc(row.cells[key]) + '" target="_blank" rel="noopener">Council list</a>' : "");
@@ -1467,6 +1489,40 @@ function renderTable(panel, council) {
   var officer = $("#officer"); if (officer) officer.addEventListener("click", function () { window.open(issueURL("council.yml", "Council: " + S.lpa + " ", { council: S.lpa, list: ((council.lpa["validation-list"] || {}).url) || "" }), "_blank", "noopener"); });
   panel.querySelectorAll("button[data-tag]").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); S.tagFilter = b.dataset.tag; renderTable(panel, council); }); });
   var ct = $("#clearTag"); if (ct) ct.addEventListener("click", function () { S.tagFilter = ""; renderTable(panel, council); });
+  var nt = $("#nationalToggle"); if (nt) nt.addEventListener("change", function () { S.showNational = nt.checked; writeHash(true); renderTable(panel, council); });
+}
+// National requirements in the Table (off by default): England's or Wales's list, by the council's nation.
+// They come from the national files, not the council, so they have no review status.
+function nationalTableRows() {
+  return filtered(Object.keys(S.reqs).filter(function (id) { return nationalRule(id); }).map(function (id) { return { id: id }; }))
+    .map(function (x) {
+      var id = x.id, rule = nationalRule(id), d = nationalFilesNow()[id] || { reference: id };
+      var types = cellValue({ "required-if": rule }, "application-type");
+      return { national: true, file: id, d: d, rule: rule, cells: {
+        requirement: reqName(id), "application-type": types.map(typeName).join(", "),
+        applies: appliesTo(rule).map(function (t) { return t.text; }).join(", "), "required-if": describe(rule),
+        "must-include": (d["must-include"] || []).map(function (m) { return m.item; }).join("; "),
+        policy: d.policy || "", "source-text": d["source-text"] || "", "source-url": d["source-url"] || "" } };
+    })
+    .filter(function (r) { return !S.tagFilter || appliesTo(r.rule).some(function (t) { return tagKeys(t).indexOf(S.tagFilter) >= 0; }); });
+}
+function nationalCellHTML(row, key) {
+  var c = row.cells;
+  if (key === "requirement") return '<td class="cell natrow"><span class="badge national">National</span><br><strong>' + esc(c.requirement) + '</strong> <span class="mono muted">' + esc(row.file) + "</span></td>";
+  if (key === "applies") return '<td class="cell natrow">' + tagsHTML(row.rule, true) + "</td>";
+  if (key === "source-url") return '<td class="cell natrow">' + (c[key] ? '<a href="' + esc(c[key]) + '" target="_blank" rel="noopener">National list</a>' : "") + "</td>";
+  if (key === "source-text" || key === "required-if" || key === "must-include") return '<td class="cell natrow' + (key === "must-include" ? "" : " wide") + '">' + clipHTML(c[key]) + "</td>";
+  if (key === "application-type") return '<td class="cell natrow">' + (c[key] ? esc(c[key]) : '<span class="muted">all types</span>') + "</td>";
+  return '<td class="cell natrow' + (key === "required-if" ? " wide" : "") + '">' + esc(c[key]) + "</td>";
+}
+function nationalToggleHTML(council, n) {
+  var wales = nation() === "Wales", none = !council.files.length;
+  return '<div class="nattoggle"><label class="switch"><input type="checkbox" id="nationalToggle"' + (S.showNational ? " checked" : "") + "> Show national requirements" +
+    (wales ? " (Wales)" : " (England)") + "</label>" + (S.showNational && !S.statusFilter ? ' <span class="muted">' + n + (council.files.length ? " added at the end of the table" : " shown") + "</span>" : "") +
+    (S.showNational && S.statusFilter ? ' <span class="muted">Hidden while a status filter is on.</span>' : "") +
+    (none && !S.showNational ? '<p class="muted">This council has no local list of its own and uses the national requirements. Turn on the switch to see them.</p>' : "") +
+    (wales ? '<p class="muted">In Wales a council\'s own list can only make an application invalid if it is major development. ' +
+      "National requirements come from the Welsh Government's lists of validation requirements.</p>" : "") + "</div>";
 }
 function rowStatus(d, code, file, cells) {
   var order = STATUSES, low = "council-updated", any = false;
