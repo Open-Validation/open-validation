@@ -106,6 +106,7 @@ button.tag { cursor: pointer; } button.tag:hover { border-color: var(--accent); 
 /* ===== Tabs ===== */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .tab { background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; padding: 9px 14px; cursor: pointer; color: var(--text-muted); white-space: nowrap; }
+@media (max-width: 480px) { .tabs { gap: 0; } .tab { padding: 8px 7px; font-size: 13.5px; } }
 .tab[aria-selected="true"] { color: var(--text); border-color: var(--line); background: var(--bg); margin-bottom: -1px; font-weight: 600; }
 .panel { padding: 16px 0 32px; min-height: 50vh; }
 
@@ -156,7 +157,6 @@ body.patterns .badge.st-incorrect, body.patterns td.tint.st-incorrect { backgrou
 .chip.st-out { color: var(--text); }
 .attribution { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
 /* ===== Map: requirement statistics ===== */
-.legend .mapmode { display: flex; margin-bottom: 12px; } .legend .mapmode button { flex: 1; padding: 6px 6px; font-size: 12px; line-height: 1.25; }
 .stathelp { font-size: 13px; margin: 10px 0 0; }
 .hist { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .legend .hist li button, .hist .nodata { width: 100%; display: grid; grid-template-columns: 18px 72px 1fr 34px; gap: 8px; align-items: center; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px 6px; color: var(--text); text-align: left; font-size: 13px; }
@@ -337,6 +337,7 @@ footer.foot { border-top: 1px solid var(--line); padding: 16px; color: var(--tex
     <button class="tab" role="tab" data-tab="results" id="tab-results" hidden>Results</button>
     <button class="tab" role="tab" data-tab="table" id="tab-table">Table</button>
     <button class="tab" role="tab" data-tab="browse" id="tab-browse">Browse files</button>
+    <button class="tab" role="tab" data-tab="stats" id="tab-stats">Statistics</button>
   </nav>
   <main class="panel" id="panel" role="tabpanel" aria-live="polite"></main>
 </div>
@@ -810,8 +811,7 @@ function writeHash(replace) {
   if (S.chosen.length) p.push("type=" + S.chosen.map(encodeURIComponent).join(","));
   if (S.tab) p.push("tab=" + S.tab);
   if (S.q) p.push("q=" + encodeURIComponent(S.q));
-  if (S.tab === "map" && S.mapMode === "stats") {
-    p.push("view=stats");
+  if (S.tab === "stats") {
     if (S.metric !== "total") p.push("metric=" + S.metric);
     if (S.statType !== "*" && METRICS[S.metric].typed) p.push("stype=" + encodeURIComponent(S.statType));
     if (S.topic !== "*" && S.metric === "unmapped") p.push("topic=" + encodeURIComponent(S.topic));
@@ -826,10 +826,10 @@ function writeHash(replace) {
 function readHash() {
   var p = {}; location.hash.replace(/^#/, "").split("&").forEach(function (kv) { if (!kv) return; var i = kv.indexOf("="); p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
   S.lpa = S.lpaByCode[p.lpa] ? p.lpa : ""; S.chosen = String(p.type || "").split(",").filter(function (t, i, a) { return S.typeById[t] && a.indexOf(t) === i; }); S.q = p.q || "";
-  S.tab = ["map", "councils", "results", "table", "browse"].indexOf(p.tab) !== -1 ? p.tab : (S.lpa ? (SHOW_RESULTS ? "results" : "table") : "map");
+  if (p.tab === "map" && p.view === "stats") p.tab = "stats";   // links from when Statistics was a switch on the Map tab
+  S.tab = ["map", "councils", "results", "table", "browse", "stats"].indexOf(p.tab) !== -1 ? p.tab : (S.lpa ? (SHOW_RESULTS ? "results" : "table") : "map");
   if (S.tab === "results" && !SHOW_RESULTS) S.tab = S.lpa ? "table" : "map";
-  if (S.tab === "map") {
-    S.mapMode = p.view === "stats" ? "stats" : "progress";
+  if (S.tab === "stats") {
     S.metric = METRICS[p.metric] ? p.metric : "total";
     S.statType = p.stype || "*";
     S.topic = p.topic || "*";
@@ -910,7 +910,7 @@ function renderTypeRows() {
 function selectCouncil(code, tab) {
   S.lpa = code || ""; $("#councilList").hidden = true;
   if (tab) S.tab = tab;
-  else if (S.lpa && (S.tab === "map" || S.tab === "councils" || !S.tab || (S.tab === "results" && !SHOW_RESULTS))) S.tab = SHOW_RESULTS ? "results" : "table";
+  else if (S.lpa && (S.tab === "map" || S.tab === "stats" || S.tab === "councils" || !S.tab || (S.tab === "results" && !SHOW_RESULTS))) S.tab = SHOW_RESULTS ? "results" : "table";
   writeHash(); render();
 }
 
@@ -1000,7 +1000,7 @@ function renderPanel() {
   var panel = $("#panel");
   panel.setAttribute("aria-labelledby", "tab-" + S.tab);
   if (S.tab === "results" && !SHOW_RESULTS) S.tab = S.lpa ? "table" : "map";
-  if (S.tab === "map") return renderMap(panel);
+  if (S.tab === "map" || S.tab === "stats") { S.mapMode = S.tab === "stats" ? "stats" : "progress"; return renderMap(panel); }
   if (S.tab === "councils") return renderCouncils(panel);
   if (!S.lpa) { if (S.tab === "results") return renderResults(panel, null); panel.innerHTML = emptyState("Choose a council to see its " + (S.tab === "table" ? "table" : "files") + "."); return; }
   if (!S.councils[S.lpa]) {
@@ -1044,18 +1044,15 @@ function renderMap(panel) {
   var stats = S.mapMode === "stats";
   if (stats && (!S.stats || (S.metric === "unmapped" && !S.bespoke))) {
     panel.innerHTML = loadingState("Loading the requirement statistics…");
-    loadStats().then(function () { return S.metric === "unmapped" ? loadBespoke() : null; }).then(function () { if (S.tab === "map") renderMap(panel); })
-      .catch(function () { S.mapMode = "progress"; panel.innerHTML = ""; renderMap(panel); });
+    loadStats().then(function () { return S.metric === "unmapped" ? loadBespoke() : null; }).then(function () { if (S.tab === "stats") renderMap(panel); })
+      .catch(function () { panel.innerHTML = '<div class="error">Couldn\'t load the statistics. Check your connection and try again.</div>'; });
     return;
   }
-  var modeSwitch = '<div class="seg mapmode" role="group" aria-label="What the map shows">' +
-    '<button type="button" data-mode="progress" aria-pressed="' + !stats + '">Verification progress</button>' +
-    '<button type="button" data-mode="stats" aria-pressed="' + stats + '">Requirement statistics</button></div>';
   var legend;
-  if (stats) legend = '<aside class="legend statlegend" aria-label="Map key">' + modeSwitch + statsControlsHTML() + "</aside>";
+  if (stats) legend = '<aside class="legend statlegend" aria-label="Map key">' + statsControlsHTML() + "</aside>";
   else {
     var counts = legendCounts();
-    legend = '<aside class="legend" aria-label="Map key">' + modeSwitch + '<h3>Verification progress</h3><ul>' +
+    legend = '<aside class="legend" aria-label="Map key"><h3>Verification progress</h3><ul>' +
     ["out", "scraping"].concat(STATUSES).map(function (s) {
       var n = counts[s], extra = s === "out" ? "England and Wales " + counts.outEngland + ", Scotland and Northern Ireland " + counts.outUK : "";
       return '<li><button class="st-' + s + '" data-status="' + s + '" aria-pressed="' + (S.highlight === s) + '"><span class="swatch"></span><span>' + esc(STATUS_LABEL[s]) +
@@ -1064,16 +1061,12 @@ function renderMap(panel) {
     '<p class="muted" style="font-size:13px;margin:10px 0 0">Click a status to highlight those councils. <button class="linkish btn small" id="listView">List view</button></p></aside>';
   }
   var noShape = S.lpas.filter(function (r) { return !S.geo || !S.geo.features.some(function (f) { return f.properties.code === r.code; }); });
-  panel.innerHTML = '<div class="mapgrid"><div><div class="mapbox"><svg id="map" role="img" aria-label="' + (stats ? "Map of UK councils coloured by " + esc(METRICS[S.metric].label.toLowerCase()) : "Map of UK councils coloured by verification status") + '"></svg>' +
+  panel.innerHTML = (stats ? statsWarningHTML() : "") + '<div class="mapgrid"><div><div class="mapbox"><svg id="map" role="img" aria-label="' + (stats ? "Map of UK councils coloured by " + esc(METRICS[S.metric].label.toLowerCase()) : "Map of UK councils coloured by verification status") + '"></svg>' +
     '<div class="mapctl"><button class="btn" id="zoomIn" aria-label="Zoom in">+</button><button class="btn" id="zoomOut" aria-label="Zoom out">−</button><button class="btn reset" id="zoomReset" aria-label="Reset map">Reset</button></div></div>' +
     '<p class="attribution">Contains OS data © Crown copyright and database right ' + new Date().getFullYear() + '. Boundaries: Office for National Statistics, Open Geography Portal (Open Government Licence).</p>' +
     (noShape.length && !stats ? '<h3 style="margin-top:12px">Councils not drawn on the map</h3><p class="muted" style="margin:4px 0">County councils (minerals and waste) and others that overlap or have no boundary.</p><div class="chips">' +
       noShape.map(function (r) { var s = mapStatus(r.code, "England"); return '<button class="chip st-' + s + '" data-code="' + esc(r.code) + '" title="' + esc(STATUS_LABEL[s]) + '">' + esc(r.name) + "</button>"; }).join("") + "</div>" : "") +
     "</div>" + legend + "</div>" + (stats ? statsChartsHTML() : "");
-  panel.querySelectorAll(".mapmode button").forEach(function (b) { b.addEventListener("click", function () {
-    if (S.mapMode === b.dataset.mode) return;
-    S.mapMode = b.dataset.mode; S.statBin = -1; writeHash(); renderMap(panel);
-  }); });
   if (stats) wireStats(panel);
   else {
     panel.querySelectorAll(".legend button[data-status]").forEach(function (b) { b.addEventListener("click", function () { S.highlight = S.highlight === b.dataset.status ? "" : b.dataset.status; renderMap(panel); }); });
@@ -1130,7 +1123,7 @@ function drawMap() {
     .on("keydown", function (e, f) { if ((e.key === "Enter" || e.key === " ") && f.properties.code) { e.preventDefault(); selectCouncil(f.properties.code, "table"); } });
   // Clicking the sea (empty map, not a council) clears the chosen council. A drag to pan doesn't count:
   // d3.zoom swallows the click that ends a drag.
-  svg.on("click", function (e) { if (e.target === svgEl && S.lpa) { tip.hidden = true; selectCouncil("", "map"); } });
+  svg.on("click", function (e) { if (e.target === svgEl && S.lpa) { tip.hidden = true; selectCouncil("", S.tab === "stats" ? "stats" : "map"); } });
   mapZoom = d3.zoom().scaleExtent([1, 60]).translateExtent([[-w, -hgt], [2 * w, 2 * hgt]]).on("zoom", function (e) { g.attr("transform", e.transform); });
   svg.call(mapZoom);
   $("#zoomIn").onclick = function () { svg.transition().duration(250).call(mapZoom.scaleBy, 1.8); };
@@ -1164,16 +1157,12 @@ function tipText(f) {
 var METRICS = {
   total: { label: "Requirements", typed: true,
     help: "How many documents the council's own list asks for. With every application type, this also counts the council's bespoke items that don't match a standard document." },
-  national: { label: "Already on the national list", typed: true,
-    help: "How many of the council's requirements are already required by the national list for the same application type (the Government's list for England, the Welsh Government's for Wales). Listing them again adds nothing." },
-  share: { label: "Share already on the national list", typed: true, unit: "%",
-    help: "The percentage of the council's requirements that repeat the national list." },
-  beyond: { label: "Beyond the national list", typed: true,
-    help: "Requirements the council adds on top of the national list: the truly local asks." },
+  local: { label: "Local requirements", typed: true,
+    help: "Requirements not on the national list for that application type." },
   discretion: { label: "Left to officer discretion", typed: true,
-    help: "Requirements where the list leaves some or all cases to the officer's judgement (\"may be required\", \"where appropriate\"), so an applicant can't tell in advance." },
+    help: "Requirements the list leaves to the planning officer's judgement in some or all cases, for example \"may be required\" or \"where appropriate\"." },
   unmapped: { label: "Bespoke items", typed: false,
-    help: "Local items that don't match any standard document type: a sign of a list written its own way. Pick a topic to see who asks for, say, a structural survey. Not split by application type, because these items don't record one." },
+    help: "Local items that don't match a standard document type. Pick a topic to see who asks for, say, a structural survey. Not split by application type, because these items don't record one." },
   age: { label: "Age of the list (years)", typed: false, unit: " yrs",
     help: "Whole years since the date on the council's validation list. Not split by application type." }
 };
@@ -1185,8 +1174,8 @@ function loadStats() {
     .then(function (j) { S.stats = j; return j; });
 }
 function statTypeNow() { return METRICS[S.metric].typed ? S.statType : "*"; }
-// [requirements, already national, at officer discretion] for one type. A type the council's files never
-// name gets only its untyped files (t.all); which of those are national depends on the type, so check each.
+// [requirements, also on the national list, at officer discretion] for one type. A type the council's files
+// never name gets only its untyped files (t.all); which of those are national depends on the type, so check each.
 function statTriple(code, type) {
   var c = S.stats.councils[code]; if (!c) return null;
   if (c.t[type]) return c.t[type];
@@ -1202,9 +1191,7 @@ function statValue(code, metric, type) {
   var c = S.stats.councils[code], u = c.u || 0, t = statTriple(code, type), total = t[0] + (type === "*" ? u : 0);
   switch (metric) {
     case "total": return total;
-    case "national": return t[1];
-    case "share": return total ? Math.round(100 * t[1] / total) : null;
-    case "beyond": return total - t[1];
+    case "local": return total - t[1];
     case "discretion": return t[2];
     case "unmapped": return S.topic === "*" || !S.bespoke ? u : ((S.bespoke.by[code] || {})[S.topic] || []).length;
     case "age":
@@ -1247,14 +1234,14 @@ function nationalOnly(code) { var c = S.stats.councils[code]; return !!c && !c.u
 function statBreakdown(code) {
   var type = statTypeNow(), t = statTriple(code, type), c = S.stats.councils[code], u = c.u || 0;
   var total = t[0] + (type === "*" ? u : 0);
-  return total + " requirements" + (type === "*" && u ? " (" + u + " bespoke)" : "") + " · " + t[1] + " already national · " + t[2] + " at officer discretion";
+  return total + " requirements" + (type === "*" && u ? " (" + u + " bespoke)" : "") + " · " + (total - t[1]) + " local · " + t[2] + " at officer discretion";
 }
 function statTip(f) {
   var p = f.properties, code = p.code;
   if (p.nation && p.nation !== "England" && p.nation !== "Wales") return "Not covered: " + esc(p.nation) + " has its own planning system";
   var r = S.lpaByCode[code], v = code ? S.statScale.vals[code] : null;
   if (r && nationalOnly(code) && S.metric !== "age") return (v == null ? "" : esc(METRICS[S.metric].label) + ": <strong>" + esc(fmtStat(v)) + "</strong><br>") +
-    "No local list: this council asks only for the national requirements";
+    "No local list: this council uses the national requirements";
   if (!r || v == null) return S.metric === "age" && r && r.coverage === "covered" ? "No list date" : "No data yet";
   var rank = statRank(code), m = METRICS[S.metric];
   return esc(m.label) + (S.metric === "unmapped" && S.topic !== "*" ? " on " + esc(topicName(S.topic).toLowerCase()) : "") + ": <strong>" + esc(fmtStat(v)) + "</strong>" + (m.typed && S.statType !== "*" ? " for " + esc(typeName(S.statType).toLowerCase()) : "") +
@@ -1298,6 +1285,14 @@ function topicOptions() {
   return '<option value="*">All topics</option><optgroup label="Topics 5 or more councils share">' + list.map(function (t) {
     return '<option value="' + esc(t[0]) + '"' + (t[0] === S.topic ? " selected" : "") + ">" + esc(topicName(t[0])) + " (" + t[1] + ")</option>";
   }).join("") + "</optgroup>";
+}
+// The figures are only as good as the data: say how much of it a person has checked
+function statsWarningHTML() {
+  var covered = S.lpas.filter(function (r) { return r.coverage === "covered"; }), checked = covered.filter(function (r) {
+    return ["human-verified", "council-verified", "council-updated"].indexOf(r["review-status"]) !== -1; }).length;
+  return '<div class="scraping-note" role="note"><strong>Not yet checked by a person</strong>' +
+    (checked ? "Only " + checked + " of " + covered.length + " councils' data has" : "The data behind these figures hasn't") +
+    " been checked against the councils' own lists yet. Treat them as a rough guide.</div>";
 }
 function statsControlsHTML() {
   var sc = computeStatScale(), m = METRICS[S.metric], maxN = Math.max.apply(null, sc.bins.map(function (b) { return b.n; }).concat([1]));
@@ -1343,9 +1338,8 @@ function statsChartsHTML() {
   var top = Object.keys(reqs).sort(function (a, b) { return reqs[b][0] - reqs[a][0] || reqName(a).localeCompare(reqName(b)); }).slice(0, 15);
   var reqCard = '<div class="card statcard"><div class="cardhead"><h3>Most-requested documents' + esc(reqType !== "*" ? " for " + typeName(reqType).toLowerCase() : "") + "</h3></div>" +
     '<ol class="bars">' + top.map(function (id) {
-      var n = reqs[id][0], nat = reqs[id][1];
-      return barRow(reqName(id), n + " (" + Math.round(100 * n / withData) + "%)", 100 * n / withData, 'data-req="' + esc(id) + '"',
-        nat ? (nat === n ? "Already on the national list" : "Already national for " + nat + " of them") : "");
+      var n = reqs[id][0];
+      return barRow(reqName(id), n + " (" + Math.round(100 * n / withData) + "%)", 100 * n / withData, 'data-req="' + esc(id) + '"');
     }).join("") + "</ol>" +
     '<p class="muted small">How many of the ' + withData + " councils with data ask for each document" + (reqType !== "*" ? " on this application type" : "") + ".</p></div>";
   if (S.metric === "unmapped" && S.bespoke) {
@@ -1366,7 +1360,6 @@ function statsChartsHTML() {
     }).join("") + "</tbody></table></div></details>";
   var about = '<p class="muted small statabout">Counted from the requirement files in this project, not from the councils\' documents directly. ' +
     "A requirement counts for an application type when the council's list names that type, or names no type at all. " +
-    "\"Already on the national list\" means the same document is required nationally for the same application type, so the local list repeats it. " +
     "Councils still at the early AI extract stage give rough figures.</p>";
   return '<section class="statpanel" aria-label="Requirement statistics">' + tiles + '<div class="statcols">' + rankCard + reqCard + "</div>" + table + about + "</section>";
 }
@@ -1387,7 +1380,7 @@ function wireStats(panel) {
       else if (b.dataset.topic) { var t = S.bespoke.topics.find(function (x) { return x[0] === b.dataset.topic; });
         html = "<strong>" + esc(topicName(t[0])) + "</strong><br>" + t[1] + " councils have a bespoke item on this topic<br>Click to show them on the map"; }
       else { var id = b.dataset.req, rt = METRICS[S.metric].typed ? statTypeNow() : "*", n = S.stats.requirements[rt][id];
-        html = "<strong>" + esc(reqName(id)) + "</strong><br>" + n[0] + " councils ask for it" + (n[1] ? "<br>" + n[1] + " of them already have it on the national list" : "<br>Not on the national list"); }
+        html = "<strong>" + esc(reqName(id)) + "</strong><br>" + n[0] + " councils ask for it"; }
       tip.innerHTML = html; tip.hidden = false; tip.style.position = "absolute";
       tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 270) + "px"; tip.style.top = (e.clientY + 14 + window.scrollY) + "px";
     });
@@ -2259,7 +2252,7 @@ function start() {
     window.addEventListener("hashchange", function () { readHash(); render(); });
     window.addEventListener("popstate", function () { readHash(); render(); });
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-select]"); if (b && !b.closest("table")) selectCouncil(b.dataset.select); });
-    window.addEventListener("resize", function () { if (S.tab === "map" && S.geo) { clearTimeout(S.rt); S.rt = setTimeout(drawMap, 200); } });
+    window.addEventListener("resize", function () { if ((S.tab === "map" || S.tab === "stats") && S.geo) { clearTimeout(S.rt); S.rt = setTimeout(drawMap, 200); } });
     writeHash(true); render();
     showVisitorNotice(afterVisitorNotice);
   }).catch(function (e) {
