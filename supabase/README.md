@@ -13,6 +13,7 @@ Browsing never needs an account. The explorer only loads the sign-in code when s
 | Tables, rules, speed limits | `migrations/20261207000000_accounts.sql` |
 | Which email domains count as staff of which council | `migrations/20261207000100_council_domains.sql` (made by `scripts/build_council_domains.py`) |
 | Fixes from Supabase's Security and Performance Advisor checks | `migrations/20261207000200_security_advisor_fixes.sql` |
+| Keep the speed limits private (only the terms version is public) | `migrations/20261207000300_settings_read_terms_only.sql` |
 | Attack tests (run on every change) | `tests/run_security_tests.py` |
 | Nightly copy into a pull request | `scripts/export_marks.py`, `.github/workflows/export-marks.yml` |
 | Undo one person's work | `scripts/revert_user.py` |
@@ -76,8 +77,9 @@ The files then run once, in order, when the pull request that adds them is merge
 **By hand (if the link doesn't pick them up):** open **SQL Editor**, paste the whole of
 `migrations/20261207000000_accounts.sql`, run it, then do the same with
 `migrations/20261207000100_council_domains.sql`, then
-`migrations/20261207000200_security_advisor_fixes.sql`. All three are safe to run again.
-If you set the database up by hand before the third file existed, run just that one.
+`migrations/20261207000200_security_advisor_fixes.sql`, then
+`migrations/20261207000300_settings_read_terms_only.sql`. All four are safe to run again.
+If you set the database up by hand before the later files existed, run just the ones you haven't.
 
 **To check it worked:** in **Table Editor** you should see `settings`, `profiles`, `suspensions`,
 `terms_acceptances`, `council_domains` (about 300 rows) and `marks`. Each one should show that
@@ -106,7 +108,29 @@ Open the explorer, turn on **Review**, accept the checker terms and enter your e
 link in the email, **in the same browser**. Give your name, mark a cell, press **Submit**. The
 check appears in **Table Editor → marks**.
 
-### 5. The nightly job
+### 5. Robot check and email limits (before you invite volunteers)
+
+Anyone can ask for a sign-in email, so without a robot check a script could flood people's
+inboxes with sign-in emails or create accounts in bulk. Do these steps **in this order**. If
+Supabase asks for a robot check before the page sends one, every sign-in email is refused.
+
+1. **Make a Turnstile widget** (Cloudflare's free robot check, usually no puzzle to solve). Sign
+   in at dash.cloudflare.com, go to **Turnstile → Add widget**, and add your site's domain (for
+   example `open-validation.github.io`). Choose **Managed**. You get a **site key** (public) and
+   a **secret key** (private).
+2. **Put the site key in the page:** set `CAPTCHA_SITE_KEY` in `docs/index.html` to the site key,
+   and merge that change. The sign-in box now shows the robot check and sends its answer to
+   Supabase.
+3. **Switch it on in Supabase:** **Authentication → Attack Protection → Enable CAPTCHA
+   protection**, choose **Turnstile by Cloudflare**, and paste the **secret key**. The secret key
+   goes only here, never in the repo or a chat.
+4. **Check the email limits:** **Authentication → Rate Limits**. Keep "emails sent per hour" low
+   (30 is plenty for a volunteer project) and leave the per-address wait between emails at
+   60 seconds or more.
+
+Then sign in once yourself to check it works.
+
+### 6. The nightly job
 
 In GitHub: **Settings → Secrets and variables → Actions → New repository secret**:
 
@@ -127,6 +151,9 @@ As well as the attack tests, these were run on 7 December 2026:
   warnings and eight performance notices are fixed by `20261207000200_security_advisor_fixes.sql`;
   it now reports nothing. After that migration runs, **Advisors → Security Advisor** in the
   dashboard should be clear for these tables.
+- **Settings privacy:** visitors can read only the terms version. The speed limits and ban rules
+  are hidden (`20261207000300_settings_read_terms_only.sql`), so nobody can tune their activity
+  to stay just under them; the limit checks read them with the owner's rights.
 - **plpgsql_check** on every database function: no security warnings.
 - **Bandit** (Python code) and **pip-audit** (Python packages): no medium or high findings,
   no known vulnerabilities.

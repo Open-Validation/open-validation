@@ -1,13 +1,92 @@
 reference: flood-risk-assessment
 local-authority: MAN
-source-url: https://www.manchester.gov.uk/download/downloads/id/26141/full_outline_reserve_matters_and_removal_or_variation_of_condition.pdf
-source-text: to provide a Flood Risk Assessment.
-confidence: low
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Audit (wrong_app_type,
-  other): the checklist covers full, outline, reserved matters and s73 applications, but the workbook
-  filed everything under Full planning, and the householder checklist''s items were not extracted. The
-  list is the Jan 2020 revision (citing NPPF 2019 paragraphs); whether a newer list exists was not checked.
-  Audit (wrong_trigger): the excerpt is a fragment (''to provide a Flood Risk Assessment.''). The audit
-  couldn''t read this council''s list, so its contents weren''t checked.'
+required-if:
+  any:
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - reserved-matters
+        - s73
+    - any:
+      - site:
+          in:
+          - flood-risk-zone
+          description: Located within a designated Flood Zone.
+      - condition:
+          field: site-area-residential
+          operator: '>'
+          value: 1
+          description: Over 1 hectare in size.
+      - condition:
+          field: site-area-non-residential
+          operator: '>'
+          value: 1
+          description: Over 1 hectare in size.
+      - all:
+        - site:
+            in:
+            - critical-drainage-area
+            description: In a Critical Drainage Area.
+        - any:
+          - condition:
+              field: site-area-residential
+              operator: '>'
+              value: 0.5
+              description: Over 0.5 hectare.
+          - condition:
+              field: site-area-non-residential
+              operator: '>'
+              value: 0.5
+              description: Over 0.5 hectare.
+  - all:
+    - application-type:
+        in:
+        - hh
+    - site:
+        in:
+        - flood-risk-zone
+        description: Development may be in an area of flood risk.
+source-url: https://www.manchester.gov.uk/__data/assets/file/0019/123625/full_outline_reserve_matters_and_removal_or_variation_of_condition.pdf
+policy: NPPF Section 14; Core Strategy Policy EN8
+source-text: Under the requirements of section 14 of the National Planning Policy Framework, if the application
+  site is either located within a designated Flood Zone or is over 1 hectare in size, you will need to
+  provide a Flood Risk Assessment. In Critical Drainage Areas, Flood Risk Assessment need to be provided
+  for sites over 0.5 hectare in size. ... Where development may be in an area of flood risk - You may
+  need to provide a plan showing the finished floor levels and the estimated flood levels. Make sure that
+  floor levels are either no lower than existing floor levels or 300 millimetres (mm) above the estimated
+  flood level. ... State in your assessment all levels in relation to Ordnance Datum (the height above
+  average sea level). ... Your plans need to show how you've made efforts to ensure the development won't
+  be flooded by surface water runoff
+must-include:
+- item: 'Householder: plan of finished floor levels and estimated flood levels, levels related to Ordnance
+    Datum'
+  level: must
+  required-if:
+    application-type:
+      in:
+      - hh
+- item: 'Householder: how the development is protected from surface water runoff, and flood resistance
+    and resilience measures'
+  level: must
+  required-if:
+    application-type:
+      in:
+      - hh
+- item: 'Householder: off-site flood risk where multiple minor extensions increase risk in the area'
+  level: must
+  required-if:
+    all:
+    - application-type:
+        in:
+        - hh
+    - discretionary
+confidence: high
+notes: Page 6 of the Full, Outline, Reserved Matters & Variation/Removal of Conditions checklist (revised
+  January 2020); page 2 of the Householder checklist (revised September 2018, asset 0021/123627) ('Flood
+  Risk', a 'you may need to' item following the EA standing advice). Items under the main checklist's
+  'Additional Information – you may be required to supply…' heading are encoded with the trigger the item
+  itself gives; items without one are discretionary.
 review-status: unverified
 field-status: {}

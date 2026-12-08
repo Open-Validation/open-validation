@@ -62,6 +62,10 @@ address itself. Your email address is never published or shared.
 **Emails:** sign-in links are sent by Supabase's email service (or an email delivery service the
 maintainers set up for it). They contain only the link.
 
+**Robot check:** if the maintainers switch on the robot check, the sign-in box loads Cloudflare
+Turnstile to stop automated sign-ups. Cloudflare then sees your IP address and some browser details
+while the check runs. It is only loaded when you open the sign-in box, never while you browse.
+
 ## Why we may use it (lawful basis)
 
 - **Browsing:** we don't collect personal data. Storage on your device is only what is needed for the
@@ -84,6 +88,7 @@ maintainers set up for it). They contain only the link.
 
 - **Supabase:** stores accounts and checks and sends sign-in emails, on our behalf.
 - **GitHub:** hosts the site and the repository, including the published data.
+- **Cloudflare (only if the robot check is switched on):** runs the robot check in the sign-in box.
 
 We don't sell or share personal data with anyone else, and we don't use it for marketing.
 

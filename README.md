@@ -13,10 +13,11 @@
 **[Open the explorer tool](https://open-validation.github.io/open-validation/docs/)**: a UK map
 of verification progress, every council's requirements in tables, and a checklist for your site.
 
-Local planning **validation requirements for every English local planning authority (LPA)**, as
-open data. A validation list says which documents a council needs before it will accept
+Local planning **validation requirements for every local planning authority (LPA) in England and
+Wales**, as open data. A validation list says which documents a council needs before it will accept
 ("validate") a planning application. Every council publishes its own, in its own format. This repo
-puts all 328 English councils' lists into one consistent format that computers can read.
+puts all 328 English and 25 Welsh planning authorities' lists into one consistent format that
+computers can read.
 
 
 ## How it relates to MHCLG's data specification
@@ -46,6 +47,7 @@ The rules for writing the files are in **[FORMAT.md](FORMAT.md)**.
 | Path | What's in it |
 |---|---|
 | `specification/planning-requirement/<id>.yaml` | National requirement definitions, converted from MHCLG |
+| `specification/wales-national/<id>.yaml` | Welsh national requirements (see "Wales" below) |
 | `specification/planning-requirement/definition/` | Reusable definitions (e.g. `major-development`) |
 | `specification/planning-requirement/<CODE>/_lpa.yaml` | One council: its list, audit and review status |
 | `specification/planning-requirement/<CODE>/<id>.yaml` | One local requirement for that council |
@@ -187,12 +189,37 @@ Install once: `pip install -r requirements.txt`. Then, from the repo root:
 To read MHCLG's spec locally: `git clone https://github.com/digital-land/planning-application-data-specification vendor/mhclg-spec`
 (`vendor/` isn't committed).
 
+## Wales
+
+Wales has its own planning law, so it is handled a little differently. MHCLG's specification is
+for England, but its format works for Wales too, so the same files and ids are used.
+
+- **Codes.** Welsh councils use their ISO 3166-2:GB codes (e.g. `CRF` Cardiff, `GWN` Gwynedd). The
+  three national parks use `BBNPA` (Bannau Brycheiniog), `ERYNPA` (Eryri) and `PCNPA` (Pembrokeshire
+  Coast). Their `region` in `data/lpa.csv` is `Wales`.
+- **National requirements** are in `specification/wales-national/`, written from the Welsh
+  Government's *Lists of Validation Requirements* (Development Management Manual Section 7 Annex,
+  version 3, May 2025), the Development Management Manual (Revision 3) and the standard application
+  forms. Each file quotes its source word for word (`source-text`) and links it (`source-url`). The
+  explorer uses them instead of the English national rules when a Welsh council is chosen.
+- **Local lists only bind major development.** Under article 22(4) of the Development Management
+  Procedure (Wales) Order 2012, a council's own requirements can only make an application invalid if
+  it is for major development and the list was published beforehand. So in a Welsh council's files,
+  major development is "required" and everything else is "may be asked for".
+- **Many Welsh councils have no local list** and validate against the national lists only. Their
+  `_lpa.yaml` says `validation-list.status: national-only`, and their folder has no requirement files.
+- **No two-year review rule.** England's "review at least every two years" (NPPF) doesn't apply, so
+  Welsh lists aren't counted as out of date by age.
+
 ## Sources
 
 - **Grokbot's workbook** (`inputs/grokbot_validation_requirements.xlsx`, 4 Nov 2026): verbatim excerpts
   auto-extracted from council validation lists.
 - **Claude's audit** (`inputs/audit/*.json`, 328 files): each English council's entry checked against
   its live website on 4-5 November 2026, then reviewed by a second AI (Grok).
+- **Wales research pack** (7 December 2026): each Welsh authority's planning pages and validation
+  documents, captured from its official website, plus the Welsh Government's national documents
+  (linked from each file in `specification/wales-national/`).
 - **Boundaries for the map**: ONS Open Geography Portal, *Local Planning Authorities (January 2026)
   Boundaries UK BUC (V2)* (ultra-generalised, clipped to the coastline; national parks are their own
   areas), saved as `inputs/boundaries/LPA_JAN_2026_UK_BUC_V2.gpkg`. Catalogue page:
@@ -208,12 +235,11 @@ To read MHCLG's spec locally: `git clone https://github.com/digital-land/plannin
 
 ## Out of scope for now
 
-MHCLG's specification covers England only, so councils in the rest of the UK are skipped. They
-still appear on the map, in grey, as "Not covered yet".
+Scotland and Northern Ireland have their own planning systems, which this project doesn't cover.
+Their councils still appear on the map, in grey, as "Not covered".
 
 - **Northern Ireland (11):** Antrim and Newtownabbey Borough Council, Ards and North Down Borough Council, Armagh City, Banbridge and Craigavon Borough Council, Belfast City Council, Causeway Coast and Glens Borough Council, Derry City and Strabane District Council, Fermanagh and Omagh District Council, Lisburn and Castlereagh City Council, Mid Ulster District Council, Mid and East Antrim Borough Council, Newry, Mourne and Down District Council
 - **Scotland (34):** Aberdeen City Council, Aberdeenshire Council, Angus Council, Argyll and Bute Council, Cairngorms National Park Authority, City of Edinburgh Council, Clackmannanshire Council, Dumfries and Galloway Council, Dundee City Council, East Ayrshire Council, East Dunbartonshire Council, East Lothian Council, East Renfrewshire Council, Falkirk Council, Fife Council, Glasgow City Council, Highland Council, Inverclyde Council, Loch Lomond and The Trossachs National Park Authority, Midlothian Council, Moray Council, Na h-Eileanan Siar (Comhairle nan Eilean Siar) Council, North Ayrshire Council, North Lanarkshire Council, Orkney Islands Council, Perth and Kinross Council, Renfrewshire Council, Scottish Borders Council, Shetland Islands Council, South Ayrshire Council, South Lanarkshire Council, Stirling Council, West Dunbartonshire Council, West Lothian Council
-- **Wales (25):** Blaenau Gwent Council, Brecon Beacons (Bannau Brycheiniog) National Park Authority, Bridgend Council, Caerphilly Council, Cardiff Council, Carmarthenshire Council, Ceredigion Council, Conwy Council, Denbighshire Council, Eryri (Snowdonia) National Park Authority, Flintshire Council, Gwynedd Council, Isle of Anglesey Council, Merthyr Tydfil Council, Monmouthshire Council, Neath Port Talbot Council, Newport Council, Pembrokeshire Coast National Park Authority, Pembrokeshire Council, Powys Council, Rhondda Cynon Taf Council, Swansea Council, Torfaen Council, Vale of Glamorgan Council, Wrexham Council
 
 ## Licence
 

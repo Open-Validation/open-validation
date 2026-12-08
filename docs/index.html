@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>open-validation explorer</title>
-<meta name="description" content="Local planning validation requirements for English councils: map, tables and a checklist for your site. Draft data - always check the council's own list.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://xydaccrztcggfjwbbqyc.supabase.co; base-uri 'self'; form-action 'none'">
-<!-- Fonts and libraries are served from this site (docs/vendor/), so visiting doesn't contact other services. -->
+<meta name="description" content="Local planning validation requirements for councils in England and Wales: map, tables and a checklist for your site. Draft data - always check the council's own list.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://xydaccrztcggfjwbbqyc.supabase.co; base-uri 'self'; form-action 'none'">
+<!-- Fonts and libraries are served from this site (docs/vendor/), so visiting doesn't contact other services.
+     challenges.cloudflare.com is only contacted when the sign-in robot check is switched on (CAPTCHA_SITE_KEY) and the sign-in box is opened. -->
 <script src="vendor/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du"></script>
 <script src="vendor/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i"></script>
 <style>
@@ -274,7 +275,7 @@ footer.foot { border-top: 1px solid var(--line); padding: 16px; color: var(--tex
 <header class="top">
   <a class="brand" id="brandHome" href="#tab=map" title="Back to the map (no council selected)">
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M9 21V9M14 14h4M14 17h4"/></svg>
-    <div><h1>open-validation</h1><small>Local planning validation requirements, England</small></div>
+    <div><h1>open-validation</h1><small>Local planning validation requirements, England and Wales</small></div>
   </a>
   <label class="switch" title="Review mode, for maintainers: mark cells as checked">
     <input type="checkbox" id="reviewToggle" aria-describedby="reviewHelp"> Review
@@ -338,7 +339,7 @@ var STATUS_LABEL = { "incorrect": "Incorrect", "unverified": "Unverified", "huma
   "council-verified": "Council verified", "council-updated": "Council updated", "out": "Not covered yet",
   "scraping": "Data scraping in progress" };
 var STATUS_HELP = {
-  "out": "We don't have this council's requirements yet, or it is outside England.",
+  "out": "We don't have this council's requirements yet, or it is in Scotland or Northern Ireland.",
   "scraping": "An early AI extract, not yet rewritten from the council's own list. Use as a rough guide only.",
   "incorrect": "Someone checked it and found it wrong; a note says what.",
   "unverified": "Collected by AI; nobody has checked it against the council's list yet.",
@@ -363,7 +364,7 @@ var MHCLG_FIELDS = {
 // State
 // ======================================================================
 var S = {
-  lpas: [], lpaByCode: {}, types: [], typeById: {}, reqs: {}, nationalTypes: {}, nationalFiles: {},
+  lpas: [], lpaByCode: {}, types: [], typeById: {}, reqs: {}, nationalTypes: {}, nationalFiles: {}, walesFiles: {}, nationPick: "England",
   fields: {}, defs: {}, geo: null, index: null, tree: undefined,
   councils: {}, lpaYaml: {}, confirmed: {},
   lpa: "", chosen: [], tab: "", q: "", site: {},
@@ -610,6 +611,18 @@ function evalForTypes(rule) {
 // ======================================================================
 // Loading data
 // ======================================================================
+// Welsh national requirements (specification/wales-national/). scripts/check.py checks this list matches the folder.
+var WALES_NATIONAL = ["application-form", "arboriculturist-report", "biodiversity-survey-report", "condition-of-trees",
+  "design-and-access-statement", "elevation-existing", "elevation-proposed", "environmental-statement", "flood-risk-assessment",
+  "floor-plan-existing", "floor-plan-proposed", "heritage-impact-assessment", "land-contamination-assessment", "location-plan",
+  "noise-assessment", "sci", "section-proposed", "site-plan", "structural-damage", "telecommunications-report",
+  "town-centre-impact-assessment", "transport-assessment"];
+// Which nation's national rules apply: the chosen council's, or the England/Wales switch when no council is chosen
+function nation() {
+  if (S.lpa && S.lpaByCode[S.lpa]) return S.lpaByCode[S.lpa].region === "Wales" ? "Wales" : "England";
+  return S.nationPick === "Wales" ? "Wales" : "England";
+}
+function nationalFilesNow() { return nation() === "Wales" ? S.walesFiles : S.nationalFiles; }
 function loadBase() {
   return Promise.all([
     fetchCSV(ROOT + "/data/lpa.csv"),
@@ -633,7 +646,9 @@ function loadBase() {
     // National requirement files that have their own rules
     return Promise.all(["site-plan", "application-form", "design-and-access-statement", "air-quality-assessment", "affordable-housing-statement"].map(function (id) {
       return fetchYAML(SPEC + "/" + id + ".yaml").then(function (d) { S.nationalFiles[id] = d; }).catch(function () {});
-    }));
+    }).concat(WALES_NATIONAL.map(function (id) {
+      return fetchYAML(ROOT + "/specification/wales-national/" + id + ".yaml").then(function (d) { S.walesFiles[id] = d; }).catch(function () {});
+    })));
   });
 }
 
@@ -698,7 +713,7 @@ function reqName(id) { return (S.reqs[id] && S.reqs[id].name) || tidy(id); }
 // Statuses
 // ======================================================================
 function mapStatus(code, nation) {
-  if ((nation && nation !== "England") || !code) return "out";
+  if ((nation && nation !== "England" && nation !== "Wales") || !code) return "out";
   var r = S.lpaByCode[code];
   if (!r || r.coverage !== "covered") return "out";
   if (r["data-stage"] === "scraping-in-progress") return "scraping";
@@ -839,7 +854,8 @@ function currentRules() {
   if (S.lpa && S.councils[S.lpa]) S.councils[S.lpa].files.forEach(function (f) {
     rules.push(f.data["required-if"]); (f.data["must-include"] || []).forEach(function (m) { rules.push(m["required-if"]); });
   });
-  Object.keys(S.nationalFiles).forEach(function (id) { rules.push(S.nationalFiles[id]["required-if"]); });
+  var nf = nationalFilesNow();
+  Object.keys(nf).forEach(function (id) { rules.push(nf[id]["required-if"]); (nf[id]["must-include"] || []).forEach(function (m) { rules.push(m["required-if"]); }); });
   return rules;
 }
 // Every site question that matters here, most important first: { field: number of rules using it }
@@ -953,14 +969,14 @@ function loadingState(msg) { return '<div class="empty" role="status">' + SVG_ST
 function legendCounts() {
   var c = { out: 0, outUK: 0, outEngland: 0, scraping: 0 }; STATUSES.forEach(function (s) { c[s] = 0; });
   S.lpas.forEach(function (r) { var s = mapStatus(r.code, "England"); c[s]++; if (s === "out") c.outEngland++; });
-  if (S.geo) S.geo.features.forEach(function (f) { if (f.properties.nation !== "England") { c.out++; c.outUK++; } });
+  if (S.geo) S.geo.features.forEach(function (f) { if (f.properties.nation !== "England" && f.properties.nation !== "Wales") { c.out++; c.outUK++; } });
   return c;
 }
 function renderMap(panel) {
   var counts = legendCounts();
   var legend = '<aside class="legend" aria-label="Map key"><h3>Verification progress</h3><ul>' +
     ["out", "scraping"].concat(STATUSES).map(function (s) {
-      var n = counts[s], extra = s === "out" ? "England " + counts.outEngland + ", rest of the UK " + counts.outUK : "";
+      var n = counts[s], extra = s === "out" ? "England and Wales " + counts.outEngland + ", Scotland and Northern Ireland " + counts.outUK : "";
       return '<li><button class="st-' + s + '" data-status="' + s + '" aria-pressed="' + (S.highlight === s) + '"><span class="swatch"></span><span>' + esc(STATUS_LABEL[s]) +
         "<small>" + esc(STATUS_HELP[s]) + (extra ? "<br>" + extra : "") + '</small></span><span class="count">' + n + "</span></button></li>";
     }).join("") + '</ul><label class="switch"><input type="checkbox" id="patternsToggle"' + (S.patterns ? " checked" : "") + "> Patterns</label>" +
@@ -1036,7 +1052,7 @@ function drawMap() {
 }
 function tipText(f) {
   var p = f.properties, s = mapStatus(p.code, p.nation);
-  if (p.nation && p.nation !== "England") return "Not covered yet: outside England (MHCLG's data standard covers England only)";
+  if (p.nation && p.nation !== "England" && p.nation !== "Wales") return "Not covered: " + esc(p.nation) + " has its own planning system, which this project doesn't cover";
   var corp = corpByName(p.name);
   if (!p.code && corp) return "Not covered yet. Planning applications here are decided by " + esc(corp.name) +
     ", a separate planning authority" + (corp.borders ? " next to " + esc(councilNames(corp.borders).join(", ")) : "") + ", not the surrounding council.";
@@ -1068,7 +1084,7 @@ function renderCouncils(panel) {
   var nScrape = S.lpas.filter(function (r) { return mapStatus(r.code, "England") === "scraping"; }).length;
   var html = (nScrape ? '<div class="scraping-note" role="note"><strong>Data scraping in progress for ' + nScrape + " councils</strong>Councils marked \"Data scraping in progress\" still hold an early AI extract. " +
     "They haven't been rewritten from their own validation lists yet, so use them as a rough guide only and check the council's list.</div>" : "") +
-    '<div class="toolbar"><div><h2 style="margin:0">Councils</h2><p class="muted" style="margin:4px 0 0">' + S.lpas.length + " English councils. Cells are tinted by how far they've been checked.</p></div>" + statusFilterHTML() + "</div>";
+    '<div class="toolbar"><div><h2 style="margin:0">Councils</h2><p class="muted" style="margin:4px 0 0">' + S.lpas.length + " councils in England and Wales. Cells are tinted by how far they've been checked.</p></div>" + statusFilterHTML() + "</div>";
   if (missing.length) html += '<div id="loadwrap"><p class="muted">Loading council details… <span id="loadn">0</span> of ' + missing.length + '</p><div class="progress"><div id="loadbar"></div></div></div>';
   html += countsHTML(rows.reduce(function (acc, row) { LPA_CELLS.forEach(function (c) { if (!isEmpty(cellValue(row.y, c)) && row.y["local-authority"]) { var st = cellStatus(row.y, row.code, "_lpa", c).status; acc[st] = (acc[st] || 0) + 1; } }); return acc; }, {}));
   html += tableHTML(cols, sortRows(rows, "councils", cols), function (row, key) {
@@ -1225,6 +1241,7 @@ function filtered(files) {
   return files.filter(function (f) { var r = S.reqs[f.id] || {}; return (f.id + " " + (r.name || "") + " " + (r.synonyms || "")).toLowerCase().indexOf(q) !== -1; });
 }
 function nationalRule(id) {
+  if (nation() === "Wales") { var wf = S.walesFiles[id]; return wf && wf["required-if"] ? wf["required-if"] : null; }
   var nf = S.nationalFiles[id];
   if (nf && nf["required-if"]) return nf["required-if"];
   if (S.nationalTypes[id]) return { "application-type": { "in": S.nationalTypes[id] } };
@@ -1239,7 +1256,7 @@ function buildResults(council) {
   });
   Object.keys(S.reqs).forEach(function (id) {
     var nat = nationalRule(id); if (!nat || seen[id]) return;
-    items.push({ id: id, data: S.nationalFiles[id] || { reference: id }, local: false, national: true, rule: nat });
+    items.push({ id: id, data: nationalFilesNow()[id] || { reference: id }, local: false, national: true, rule: nat });
   });
   return filtered(items).map(function (it) {
     // local and national rules together: required if either says so, for any chosen type
@@ -1254,7 +1271,13 @@ function buildResults(council) {
 function renderResults(panel, council) {
   var items = buildResults(council);
   var groups = { req: items.filter(function (i) { return i.result === true; }), chk: items.filter(function (i) { return i.result === UNKNOWN; }), not: items.filter(function (i) { return i.result === false; }) };
-  var html = council ? councilPanel(council) : '<div class="card"><h2>National requirements</h2><p class="muted" style="margin:0">Choose a council above to add its local requirements. ' + (S.chosen.length ? "" : "Choose an application type to narrow the list.") + "</p></div>";
+  var html = council ? councilPanel(council) : '<div class="card"><h2>National requirements</h2>' +
+    '<p class="seg" role="group" aria-label="Nation"><button type="button" data-nation="England" aria-pressed="' + (nation() === "England") + '">England</button>' +
+    '<button type="button" data-nation="Wales" aria-pressed="' + (nation() === "Wales") + '">Wales</button></p>' +
+    '<p class="muted" style="margin:0">Choose a council above to add its local requirements. ' + (S.chosen.length ? "" : "Choose an application type to narrow the list.") + "</p></div>";
+  if (nation() === "Wales") html += '<div class="card"><p class="muted" style="margin:0">In Wales a council\'s own (local) requirements bind only major development ' +
+    "(article 22(4), Development Management Procedure (Wales) Order 2012). For smaller applications they are shown as \"may be asked for\". " +
+    "National requirements come from the Welsh Government's lists of validation requirements and the standard application forms.</p></div>";
   html += '<div class="toolbar">' + filterBarHTML() + '<button class="btn" id="copyChecklist"' + (groups.req.length ? "" : " disabled") + ">Copy checklist</button></div>" +
     '<p class="muted" style="margin:-4px 0 8px">' + groups.req.length + " required, " + groups.chk.length + " to check, " + groups.not.length + " not required" +
     (groups.chk.length ? ". Use Filter, or answer the questions on the cards, to settle the ones to check." : ".") + "</p>";
@@ -1262,6 +1285,7 @@ function renderResults(panel, council) {
   panel.innerHTML = html;
   // Filter bar, answer chips and the quick questions on Check cards
   var of = $("#openFilter"); if (of) of.addEventListener("click", function () { openFilter(); });
+  panel.querySelectorAll("[data-nation]").forEach(function (b) { b.addEventListener("click", function () { S.nationPick = b.dataset.nation; renderPanel(); }); });
   var cs = $("#clearSite"); if (cs) cs.addEventListener("click", function () { S.site = {}; writeHash(); renderPanel(); });
   panel.querySelectorAll("[data-unset]").forEach(function (b) { b.addEventListener("click", function () { setAnswer(b.dataset.unset, undefined); }); });
   panel.querySelectorAll("[data-answer]").forEach(function (b) { b.addEventListener("click", function () { setAnswer(b.dataset.answer, b.dataset.val === "yes"); }); });
@@ -1290,7 +1314,8 @@ function cardHTML(it, cls, icon) {
     if (r === false) return "";
     return '<li class="' + (m.level === "should" ? "advised" : "") + (r === UNKNOWN ? " unknown" : "") + '">' + esc(m.item) + (m.level === "should" ? ' <span class="muted">(advised)</span>' : "") + (r === UNKNOWN ? ' <span class="warn">Check: ' + esc(describe(m["required-if"])) + "</span>" : "") + "</li>";
   }).join("");
-  var path = it.local ? "specification/planning-requirement/" + S.lpa + "/" + it.id + ".yaml" : "specification/planning-requirement/" + it.id + ".yaml";
+  var wales = !it.local && nation() === "Wales";
+  var path = it.local ? "specification/planning-requirement/" + S.lpa + "/" + it.id + ".yaml" : (wales ? "specification/wales-national/" : "specification/planning-requirement/") + it.id + ".yaml";
   var status = it.local ? rowStatus(d, S.lpa, it.id, REQ_CELLS) : "";
   var conf = S.confirmed[S.lpa] && S.confirmed[S.lpa][it.id];
   return '<article class="card result ' + cls + '"><header><div class="title">' + icon + "<h3>" + esc(reqName(it.id)) + '</h3></div><div class="meta" style="margin:0">' +
@@ -1307,10 +1332,10 @@ function cardHTML(it, cls, icon) {
       return '<button type="button" data-ask="' + esc(f) + '">Set ' + label + "</button>";
     }).join("") + (settle.length > 3 ? '<button type="button" data-ask="' + esc(settle[3]) + '">More…</button>' : "") + "</p>" : "") +
     (must ? "<strong>What it must show</strong><ul class=\"must\">" + must + "</ul>" : "") +
-    (d["source-text"] ? "<details><summary>The council's wording</summary><blockquote>" + esc(d["source-text"]) + "</blockquote></details>" : "") +
+    (d["source-text"] ? "<details><summary>" + (it.local ? "The council's wording" : "The national wording") + "</summary><blockquote>" + esc(d["source-text"]) + "</blockquote></details>" : "") +
     (d.notes ? '<details><summary>Notes</summary><p class="muted">' + esc(d.notes) + "</p></details>" : "") +
     '<div class="meta">' + (d.policy ? "<span>Policy: " + esc(d.policy) + "</span>" : "") +
-    (d["source-url"] ? '<a href="' + esc(d["source-url"]) + '" target="_blank" rel="noopener">Council\'s list</a>' : "") +
+    (d["source-url"] ? '<a href="' + esc(d["source-url"]) + '" target="_blank" rel="noopener">' + (it.local ? "Council\'s list" : "Source") + "</a>" : "") +
     '<a class="mono" href="' + GH_BLOB + esc(path) + '" target="_blank" rel="noopener">' + esc(it.id) + ".yaml</a>" +
     (it.local ? '<span>Checked against the council\'s site? <button class="btn small" data-feedback="matches" data-id="' + esc(it.id) + '">Matches</button> <button class="btn small" data-feedback="nomatch" data-id="' + esc(it.id) + '">Doesn\'t match</button>' + (conf ? ' <span class="muted">' + conf + " confirmed</span>" : "") + "</span>" : "") +
     "</div></article>";
@@ -1567,6 +1592,21 @@ var SUPABASE_KEY = "sb_publishable_e9cA5zd0szzFd8bada9KkA_Peh0Y_Xt";   // the pu
 var SUPABASE_JS = { src: "vendor/supabase.js",   // @supabase/supabase-js 2.119.2, served from this site
                     integrity: "sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" };
 var ACCOUNTS = !!(SUPABASE_URL && SUPABASE_KEY);
+// Cloudflare Turnstile site key (public by design). Fill this in BEFORE switching on CAPTCHA in
+// Supabase (Authentication -> Attack Protection), or sign-in emails will be refused. Empty = no CAPTCHA.
+var CAPTCHA_SITE_KEY = "";
+var captchaPromise = null;
+function loadCaptcha() {
+  if (!captchaPromise) captchaPromise = new Promise(function (resolve, reject) {
+    if (window.turnstile) return resolve(window.turnstile);
+    var el = document.createElement("script");
+    el.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    el.onload = function () { resolve(window.turnstile); };
+    el.onerror = function () { captchaPromise = null; reject(new Error("couldn't load the robot check from challenges.cloudflare.com")); };
+    document.head.appendChild(el);
+  });
+  return captchaPromise;
+}
 var sbPromise = null;
 function sb() {
   if (!sbPromise) sbPromise = new Promise(function (resolve, reject) {
@@ -1604,7 +1644,7 @@ function loadAccount() {
       var u = sess.user;
       return Promise.all([
         c.from("profiles").select("display_name,status,suspended_until").eq("id", u.id).maybeSingle().then(sbData),
-        c.from("settings").select("key,value").then(sbData),
+        c.from("settings").select("key,value").eq("key", "terms_version").then(sbData),
         c.from("terms_acceptances").select("version").eq("user_id", u.id).then(sbData)
       ]).then(function (res) {
         var p = res[0] || {}, set = {};
@@ -1644,23 +1684,39 @@ function showSignIn(done) {
     "<p><strong>Council staff:</strong> use your council email address (for example name@yourcouncil.gov.uk). Only accounts at your council's own domain can mark your council's cells as council confirmed.</p>" +
     '<label class="field">Email address<input class="input" id="siEmail" type="email" autocomplete="email" required></label>' +
     '<p class="muted" style="font-size:13px">Your email address stays private in the accounts database and is never published. Your name and the start of your account number are published with your checks; council confirmations also show your email\'s domain (for example camden.gov.uk). <a href="' + GH_BLOB + 'PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a></p>' +
-    '<p id="siMsg" role="status"></p><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="siSend">Email me a sign-in link</button><button class="btn" id="siCancel">Cancel</button></div>' +
+    '<div id="siCaptcha" style="margin-top:8px"></div><p id="siMsg" role="status"></p><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="siSend">Email me a sign-in link</button><button class="btn" id="siCancel">Cancel</button></div>' +
     '<details style="margin-top:12px"><summary>Maintainers: use a GitHub token instead</summary><p><button class="btn small" id="siToken">Use a GitHub token</button></p></details>';
   dlg.setAttribute("aria-labelledby", "siTitle");
   if (!dlg.open) dlg.showModal();
   $("#siEmail").focus();
   $("#siCancel").addEventListener("click", function () { dlg.close(); });
   $("#siToken").addEventListener("click", function () { reviewSetup(done); });
+  var captchaToken = "", captchaId = null;
+  if (CAPTCHA_SITE_KEY) loadCaptcha().then(function (ts) {
+    if (!$("#siCaptcha")) return;
+    captchaId = ts.render("#siCaptcha", { sitekey: CAPTCHA_SITE_KEY,
+      callback: function (tok) { captchaToken = tok; },
+      "expired-callback": function () { captchaToken = ""; },
+      "error-callback": function () { captchaToken = ""; } });
+  }).catch(function (e) { $("#siMsg").textContent = "Couldn't show the robot check (" + e.message + "). Try reloading the page."; });
   $("#siSend").addEventListener("click", function () {
     var email = $("#siEmail").value.trim(), msg = $("#siMsg");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "Please enter your email address."; return; }
+    if (CAPTCHA_SITE_KEY && !captchaToken) { msg.textContent = "Please complete the robot check first."; return; }
     msg.textContent = "Sending…";
     store("localStorage", "ov-return-hash", location.hash);
-    sb().then(function (c) { return c.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + location.pathname } }); })
+    var opts = { emailRedirectTo: location.origin + location.pathname };
+    if (captchaToken) opts.captchaToken = captchaToken;
+    captchaToken = "";   // each robot-check answer works once
+    sb().then(function (c) { return c.auth.signInWithOtp({ email: email, options: opts }); })
       .then(function (r) {
+        if (captchaId !== null && window.turnstile) window.turnstile.reset(captchaId);
         sbData(r);
         msg.innerHTML = "<strong>Check your email.</strong> Open the link <strong>in this browser</strong> to finish signing in. You can close this box.";
-      }).catch(function (e) { msg.textContent = "Couldn't send the link (" + e.message + ")."; });
+      }).catch(function (e) {
+        if (captchaId !== null && window.turnstile) window.turnstile.reset(captchaId);
+        msg.textContent = "Couldn't send the link (" + e.message + ").";
+      });
   });
 }
 function askName() {

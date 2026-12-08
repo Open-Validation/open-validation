@@ -1,19 +1,120 @@
 reference: waste-management-plan
 local-authority: TEI
 required-if:
-  condition:
-    field: dwelling-count
-    operator: '>='
-    value: 1
-    description: New residential development.
-source-url: https://www.teignbridge.gov.uk/media/d1mkeba1/validation-guide-february-2026.pdf
-source-text: 'start 3.5 Bin Storage Required for: All Applications for new residential development Guidance,
-  Policy background and further information sources: Teignbridge District Council operates a recycling
-  system of one wheeled bin for residual waste, two recycling boxes, a food waste caddy and a reusable
-  sack for paper for a standard residential dwelling.'
-confidence: low
-notes: 'The workbook guessed the application type (''INFERRED''), so no type is given. Main guide 3.5
-  Bin Storage: ''All Applications for new residential development''. The audit couldn''t read this council''s
-  list, so its contents weren''t checked.'
+  any:
+  - all:
+    - application-type:
+        in:
+        - full
+        - reserved-matters
+        - change-of-use
+    - condition:
+        field: dwelling-count
+        operator: '>='
+        value: 1
+        description: New residential developments (outline applications where layout is a reserved matter
+          are excluded).
+  - all:
+    - application-type:
+        in:
+        - full
+        - outline
+        - reserved-matters
+        - change-of-use
+    - ref: major-development
+source-url: https://www.teignbridge.gov.uk/media/ytfnxd4p/validation-guide-final-revised-2-dec-2026.pdf
+policy: Devon Waste Plan W4; Waste Management and Infrastructure SPD section 4.2
+source-text: 'Applications for new residential developments require bin storage. (Outline applications
+  where layout is a reserved matter are excluded). ... Any new residential unit must have provision for
+  off-street bin storage, which must be shown on submitted plans). ... Collections are made from the adopted
+  highway and where there are private roads then a bin collection point for bins to be collected from
+  must be provided no further than 10 metres from the adopted highway. This must be clearly marked on
+  the block plan. For new roads and estates, a swept path analysis must be provided so that we can ensure
+  that the waste and recycling vehicles) can safely travel around the estate. Waste collection vehicles
+  are a maximum of 2.3m wide by 9.2m long by 3.5m high The Green Waste collection service is a voluntary
+  paid for service but spaces must be provided for garden waste bins if there are gardens included in
+  the plans. ... Major applications require a Waste Audit Statement and/or Waste Management Plan. ...
+  The Waste Audit Statement shall include the following information, in line with Policy W4 of the Devon
+  Waste Plan and the Waste Management and Infrastructure SPD: ... Demonstrate the provisions made for
+  the management of any waste generated to be in accordance with the waste hierarchy. ... The amount of
+  construction, demolition, and excavation waste (in tonnes) set out by the type of material. ... Identify
+  targets for the re-use, recycling and recovery for each waste type from during construction demolition,
+  and excavation, along with the methodology for auditing this waste including a monitoring scheme and
+  corrective measures if failure to meet targets occurs. ... The details of the waste disposal methods
+  likely to be used; including the name and location of the waste disposal site. ... Identify measures
+  taken to avoid all waste occurring. For commercial/industrial proposal: ... The predicted annual amount
+  of waste, in tonnes, that will be generated once the development is occupied. ... Identify the main
+  types of waste generated when development is occupied.'
+must-include:
+- item: Off-street bin storage for each new residential unit shown on the plans
+  level: must
+  required-if:
+    condition:
+      field: dwelling-count
+      operator: '>='
+      value: 1
+      description: New residential developments (outline applications where layout is a reserved matter
+        are excluded).
+- item: Bin collection point no further than 10 metres from the adopted highway, marked on the block plan
+  level: must
+  required-if:
+    condition:
+      field: private-road
+      value: true
+      description: Collections would be from private roads rather than the adopted highway.
+- item: Swept path analysis for waste and recycling vehicles
+  level: must
+  required-if:
+    condition:
+      field: major-road-changes
+      value: true
+      description: New roads and estates.
+- item: Space for garden waste bins where gardens are included
+  level: must
+  required-if:
+    condition:
+      field: dwelling-count
+      operator: '>='
+      value: 1
+      description: New residential developments (outline applications where layout is a reserved matter
+        are excluded).
+- item: 'Waste Audit Statement: waste management in line with the waste hierarchy'
+  level: must
+  required-if:
+    ref: major-development
+- item: Amount of construction, demolition and excavation waste (tonnes) by type of material
+  level: must
+  required-if:
+    ref: major-development
+- item: Targets for re-use, recycling and recovery for each waste type, with an auditing methodology,
+    monitoring scheme and corrective measures
+  level: must
+  required-if:
+    ref: major-development
+- item: Waste disposal methods likely to be used, including the name and location of the disposal site
+  level: must
+  required-if:
+    ref: major-development
+- item: Measures taken to avoid all waste occurring
+  level: must
+  required-if:
+    ref: major-development
+- item: Predicted annual amount and main types of waste once occupied
+  level: must
+  required-if:
+    all:
+    - ref: major-development
+    - condition:
+        field: floorspace-non-residential
+        operator: '>='
+        value: 1
+        description: Commercial/industrial proposal.
+confidence: high
+notes: Planning Validation Guidance (excluding householder; adopted 5 November 2026, revised December
+  2026), section 3.5 'Bin Storage' (p12) and section 3.42 'Waste Audit Statement and Waste Management
+  plan' (p48, Policy W4 of the Devon Waste Plan and the Waste Management and Infrastructure SPD). The
+  landing page summary also mentions applications 'involving extensive excavation', which the guide itself
+  does not. Outline applications are left out of the bin storage branch because the guide excludes outlines
+  where layout is reserved.
 review-status: unverified
 field-status: {}
