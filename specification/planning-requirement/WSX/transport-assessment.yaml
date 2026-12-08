@@ -4,34 +4,117 @@ required-if:
   all:
   - application-type:
       in:
+      - mineral-extraction
       - mineral-app
       - waste-dev
       - reg-3
+      - s73
   - any:
+    - all:
+      - application-type:
+          in:
+          - mineral-extraction
+          - mineral-app
+          - waste-dev
+      - condition:
+          field: floorspace-non-residential
+          operator: '>='
+          value: 2500
+          description: Minerals/waste development resulting in 2,500 sqm or more of floorspace (Transport
+            Statement 2,500-4,000 sqm; Transport Assessment more than 4,000 sqm).
+    - all:
+      - application-type:
+          in:
+          - reg-3
+      - any:
+        - condition:
+            field: new-school
+            value: true
+            description: A new school.
+        - condition:
+            field: school-expansion
+            value: true
+            description: School expansion.
+      - condition:
+          field: floorspace-non-residential
+          operator: '>='
+          value: 500
+          description: School development resulting in 500 sqm or more of floorspace (Transport Statement
+            500-1,000 sqm; Transport Assessment more than 1,000 sqm).
     - condition:
-        field: floorspace
+        field: student-units
         operator: '>='
-        value: 2500
-        description: 2,500 square metres or more of minerals/waste floorspace.
+        value: 50
+        description: New residential institutions with 50 or more students (Transport Statement 50-150;
+          Transport Assessment more than 150).
+    - condition:
+        field: bed-count
+        operator: '>='
+        value: 30
+        description: New residential institutions with 30 or more hospital beds (Transport Statement 30-50;
+          Transport Assessment more than 50).
+    - condition:
+        field: hgv-movements-daily
+        operator: '>='
+        value: 40
+        description: Development resulting in 40 or more two-way HGV movements/day (Transport Assessment).
+    - condition:
+        field: traffic-movements-peak-hour
+        operator: '>='
+        value: 30
+        description: Development generating 30 or more two-way vehicle movements/hour (Transport Assessment).
+    - condition:
+        field: traffic-movements-daily
+        operator: '>='
+        value: 100
+        description: Development generating 100 two-way vehicle movements/day (Transport Assessment).
     - site:
         in:
         - air-quality-management-area
-        description: Traffic affecting an Air Quality Management Area.
-    - discretionary
+        description: Development within/adjacent to/affecting an Air Quality Management Area (Transport
+          Assessment).
+    - all:
+      - condition:
+          field: inadequate-transport-infrastructure
+          value: true
+          description: Development in a location where the local transport infrastructure is inadequate
+            (e.g. substandard roads, inadequate public transport, poor pedestrian/cyclist facilities)
+            (Transport Assessment).
+      - discretionary
 source-url: https://www.westsussex.gov.uk/media/e2clz34k/local_list.pdf
+policy: JMLP Policy M20; WLP Policy W18
+source-text: 'A Transport Statement will be required for: ... minerals/waste development resulting in
+  2,500-4,000sqm of floorspace;  school development resulting in 500-1,000sqm of floorspace;  new residential
+  institutions with 50-150 students or 30-50 hospital beds; ... A Transport Assessment will be required
+  for: ... minerals/waste development resulting in more than 4,000sqm of floorspace; ... school development
+  resulting in more than 1,000sqm of floorspace; ... development resulting in 40 or more two-way HGV movements/day;  development
+  generating 30 or more two-way vehicle movements/hour or 100 two-way vehicle movements/day;  new residential
+  institutions with more than 150 students or 50 beds;  development in a location where the local transport
+  infrastructure is inadequate (e.g. substandard roads, inadequate public transport, poor pedestrian/cyclist
+  facilities); ... development within/adjacent to/affecting an Air Quality Management Area.'
 must-include:
-- item: A full Transport Assessment (rather than a Transport Statement)
+- item: 'Transport Statement: past, present and proposed vehicle movement numbers and types'
   level: must
-  required-if:
-    condition:
-      field: floorspace
-      operator: '>'
-      value: 4000
-      description: Over 4,000 square metres of floorspace.
+- item: 'Transport Statement: means of access, hours of operation and parking'
+  level: must
+- item: 'Transport Statement: potential areas of concern (e.g. accessing the site), mitigation and residential
+    sensitive areas'
+  level: must
+- item: 'Transport Assessment: the information in the West Sussex Transport Assessment Methodology'
+  level: must
+- item: Whether the proposal provides sufficient active travel opportunities (Active Travel England Planning
+    Assessment Toolkit)
+  level: should
 confidence: medium
-notes: 'Audit (wrong_trigger): the workbook gave no thresholds. From the audit: Transport Statement for
-  2,500-4,000 sqm minerals/waste floorspace; Transport Assessment for over 4,000 sqm, 40+ two-way HGV
-  movements a day, 30 an hour or 100 a day vehicle movements, or AQMA. The movement thresholds have no
-  field, so they are shown as officer discretion.'
+notes: 'Local List for the Validation of Planning Applications (November 2025), Table 2, ''Transport Assessment
+  or Statement'' row, p. 20 (read from the layout copy, as the columns interleave). Transport Statement
+  and Transport Assessment share this id, so the rule uses the lower (Transport Statement) thresholds
+  and the descriptions say which document each band needs. The ''inadequate local transport infrastructure''
+  case is a judgement, so it is discretionary. Highways England should be consulted on developments affecting
+  the Strategic Road Network, whatever the thresholds. Application types: the County Council only deals
+  with minerals and waste applications and its own (Regulation 3) development, so branches use mineral-extraction,
+  mineral-app, waste-dev and reg-3; s73 is included because the list covers variation of condition applications
+  (its Planning Statement row asks S73 applications to explain the amendments). The list does not split
+  requirements by application type beyond the triggers.'
 review-status: unverified
 field-status: {}
