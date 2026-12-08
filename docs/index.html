@@ -160,6 +160,7 @@ body.patterns .badge.st-incorrect, body.patterns td.tint.st-incorrect { backgrou
 .stathelp { font-size: 13px; margin: 10px 0 0; }
 .hist { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .legend .hist li button, .hist .nodata { width: 100%; display: grid; grid-template-columns: 18px 72px 1fr 34px; gap: 8px; align-items: center; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px 6px; color: var(--text); text-align: left; font-size: 13px; }
+.legend .hist .nodata { grid-template-columns: 18px 1fr 34px; }
 .hist button { cursor: pointer; } .hist button:hover { border-color: var(--line-soft); } .hist button[aria-pressed="true"] { border-color: var(--accent); }
 .hist .swatch { width: 18px; height: 18px; border-radius: 4px; background: var(--c); border: 1px solid var(--line-soft); }
 .hist .hbar { height: 6px; background: var(--grid); border-radius: 0 4px 4px 0; overflow: hidden; } .hist .hbar span { display: block; height: 100%; background: var(--text-muted); border-radius: 0 4px 4px 0; }
@@ -1116,7 +1117,7 @@ function drawMap() {
       if (S.mapMode === "stats") { var b = statBinOf(f.properties.code); return "lpa" + (b < 0 ? " out" : "") + (S.statBin >= 0 && b !== S.statBin ? " dim" : "") + (f.properties.code && f.properties.code === S.lpa ? " selected" : ""); }
       var s = mapStatus(f.properties.code, f.properties.nation); return "lpa st-" + s + (s === "out" ? " out" : "") + (S.highlight && S.highlight !== s ? " dim" : "") + (f.properties.code && f.properties.code === S.lpa ? " selected" : ""); })
     .attr("fill", function (f) {
-      if (S.mapMode === "stats") { var b = statBinOf(f.properties.code); return b < 0 ? NO_DATA : S.statScale.colours[b]; }
+      if (S.mapMode === "stats") { var b = statBinOf(f.properties.code); return b < 0 ? (notComparable(f.properties.code) ? "url(#p-scraping)" : NO_DATA) : S.statScale.colours[b]; }
       var s = mapStatus(f.properties.code, f.properties.nation); return s === "scraping" || (S.patterns && s !== "out" && s !== "unverified") ? "url(#p-" + s + ")" : FILL[s]; })
     .attr("tabindex", function (f) { return f.properties.code ? 0 : -1; })
     .attr("role", "button")
@@ -1167,7 +1168,7 @@ var METRICS = {
   local: { label: "Local requirements", typed: true,
     help: "Requirements not on the national list for that application type." },
   discretion: { label: "Left to officer discretion", typed: true,
-    help: "Requirements the list leaves to the planning officer's judgement in some or all cases, for example \"may be required\" or \"where appropriate\"." },
+    help: "Requirements the list leaves to the planning officer's judgement in some or all cases, for example \"may be required\" or \"where appropriate\". Welsh councils aren't compared: there, a council's own list only binds major development." },
   unmapped: { label: "Bespoke items", typed: false,
     help: "Local items that don't match a standard document type. Pick a topic to see who asks for, say, a structural survey. Not split by application type, because these items don't record one." },
   age: { label: "Age of the list (years)", typed: false, unit: " yrs",
@@ -1195,6 +1196,7 @@ function statTriple(code, type) {
 function statValue(code, metric, type) {
   metric = metric || S.metric; type = type || statTypeNow();
   var r = S.lpaByCode[code]; if (!r || r.coverage !== "covered" || !S.stats || !S.stats.councils[code]) return null;
+  if (metric === "discretion" && notComparable(code)) return null;
   var c = S.stats.councils[code], u = c.u || 0, t = statTriple(code, type), total = t[0] + (type === "*" ? u : 0);
   switch (metric) {
     case "total": return total;
@@ -1208,6 +1210,13 @@ function statValue(code, metric, type) {
   }
   return null;
 }
+// In Wales a council's own list only binds major development (article 22(4), DMP (Wales) Order 2012), so its
+// requirements are "may be asked for" on smaller applications by law. Discretion counts aren't comparable there.
+function notComparable(code, metric) {
+  var r = S.lpaByCode[code];
+  return (metric || S.metric) === "discretion" && !!r && r.region === "Wales" && r.coverage === "covered";
+}
+var WALES_DISCRETION = "Not comparable in Wales: a council's own list only binds major development there, so on smaller applications its requirements are always \"may be asked for\".";
 function fmtStat(v, metric) { return v == null ? "No data" : v + ((METRICS[metric || S.metric].unit) || ""); }
 function ordinal(n) { var s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 // Values, ranks and colour classes (quantiles, so each colour holds about the same number of councils)
@@ -1247,6 +1256,7 @@ function statTip(f) {
   var p = f.properties, code = p.code;
   if (p.nation && p.nation !== "England" && p.nation !== "Wales") return "Not covered: " + esc(p.nation) + " has its own planning system";
   var r = S.lpaByCode[code], v = code ? S.statScale.vals[code] : null;
+  if (code && notComparable(code)) return esc(WALES_DISCRETION);
   if (r && nationalOnly(code) && S.metric !== "age") return (v == null ? "" : esc(METRICS[S.metric].label) + ": <strong>" + esc(fmtStat(v)) + "</strong><br>") +
     "No local list: this council uses the national requirements";
   if (!r || v == null) return S.metric === "age" && r && r.coverage === "covered" ? "No list date" : "No data yet";
@@ -1303,7 +1313,7 @@ function statsWarningHTML() {
 }
 function statsControlsHTML() {
   var sc = computeStatScale(), m = METRICS[S.metric], maxN = Math.max.apply(null, sc.bins.map(function (b) { return b.n; }).concat([1]));
-  var none = S.lpas.length - sc.list.length;
+  var nc = S.lpas.filter(function (r) { return notComparable(r.code); }).length, none = S.lpas.length - sc.list.length - nc;
   return '<h3>Requirement statistics</h3>' +
     '<label class="field" style="margin-top:8px">Measure<select class="input" id="statMetric">' +
     Object.keys(METRICS).map(function (k) { return '<option value="' + k + '"' + (k === S.metric ? " selected" : "") + ">" + esc(METRICS[k].label) + "</option>"; }).join("") + "</select></label>" +
@@ -1315,7 +1325,8 @@ function statsControlsHTML() {
       return '<li><button type="button" data-bin="' + i + '" aria-pressed="' + (S.statBin === i) + '"><span class="swatch" style="--c:' + sc.colours[i] + '"></span><span class="range">' + esc(label) +
         '</span><span class="hbar"><span style="width:' + (100 * b.n / maxN).toFixed(1) + '%"></span></span><span class="count">' + b.n + "</span></button></li>";
     }).join("") +
-    '<li><span class="nodata"><span class="swatch" style="--c:' + NO_DATA + '"></span><span class="range">No data</span><span></span><span class="count">' + none + "</span></span></li></ul>" +
+    '<li><span class="nodata"><span class="swatch" style="--c:' + NO_DATA + '"></span><span class="range">No data</span><span class="count">' + none + "</span></span></li>" +
+    (nc ? '<li><span class="nodata"><span class="swatch" style="--c:' + NO_DATA + ';background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 2px,transparent 2px 6px)"></span><span class="range">Not comparable (Wales)</span><span class="count">' + nc + "</span></span></li>" : "") + "</ul>" +
     '<p class="muted" style="font-size:13px;margin:8px 0 0">The colours split the councils into groups of about equal size, as far as the numbers allow. Click a range to pick those councils out on the map.</p>';
 }
 function barRow(label, value, pct, attrs, sub) {
