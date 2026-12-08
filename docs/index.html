@@ -1061,7 +1061,7 @@ function renderMap(panel) {
     '<p class="muted" style="font-size:13px;margin:10px 0 0">Click a status to highlight those councils. <button class="linkish btn small" id="listView">List view</button></p></aside>';
   }
   var noShape = S.lpas.filter(function (r) { return !S.geo || !S.geo.features.some(function (f) { return f.properties.code === r.code; }); });
-  panel.innerHTML = '<div class="mapgrid"><div><div class="mapbox"><svg id="map" role="img" aria-label="' + (stats ? "Map of UK councils coloured by " + esc(METRICS[S.metric].label.toLowerCase()) : "Map of UK councils coloured by verification status") + '"></svg>' +
+  panel.innerHTML = (stats ? statsWarningHTML() : "") + '<div class="mapgrid"><div><div class="mapbox"><svg id="map" role="img" aria-label="' + (stats ? "Map of UK councils coloured by " + esc(METRICS[S.metric].label.toLowerCase()) : "Map of UK councils coloured by verification status") + '"></svg>' +
     '<div class="mapctl"><button class="btn" id="zoomIn" aria-label="Zoom in">+</button><button class="btn" id="zoomOut" aria-label="Zoom out">−</button><button class="btn reset" id="zoomReset" aria-label="Reset map">Reset</button></div></div>' +
     '<p class="attribution">Contains OS data © Crown copyright and database right ' + new Date().getFullYear() + '. Boundaries: Office for National Statistics, Open Geography Portal (Open Government Licence).</p>' +
     (noShape.length && !stats ? '<h3 style="margin-top:12px">Councils not drawn on the map</h3><p class="muted" style="margin:4px 0">County councils (minerals and waste) and others that overlap or have no boundary.</p><div class="chips">' +
@@ -1285,6 +1285,14 @@ function topicOptions() {
   return '<option value="*">All topics</option><optgroup label="Topics 5 or more councils share">' + list.map(function (t) {
     return '<option value="' + esc(t[0]) + '"' + (t[0] === S.topic ? " selected" : "") + ">" + esc(topicName(t[0])) + " (" + t[1] + ")</option>";
   }).join("") + "</optgroup>";
+}
+// The figures are only as good as the data: say how much of it a person has checked
+function statsWarningHTML() {
+  var covered = S.lpas.filter(function (r) { return r.coverage === "covered"; }), checked = covered.filter(function (r) {
+    return ["human-verified", "council-verified", "council-updated"].indexOf(r["review-status"]) !== -1; }).length;
+  return '<div class="scraping-note" role="note"><strong>Not yet checked by a person</strong>' +
+    (checked ? "Only " + checked + " of " + covered.length + " councils' data has" : "The data behind these figures hasn't") +
+    " been checked against the councils' own lists yet. Treat them as a rough guide.</div>";
 }
 function statsControlsHTML() {
   var sc = computeStatScale(), m = METRICS[S.metric], maxN = Math.max.apply(null, sc.bins.map(function (b) { return b.n; }).concat([1]));
