@@ -526,23 +526,45 @@ function typeName(id) { var t = S.typeById[id]; return t ? t.name.replace(/ plan
 // "Applies to" tags, worked out from a rule (never stored separately, so they can't drift):
 // [{ key, text }] e.g. Listed building, Green Belt, Major development, New homes ≥ 10
 var OP_SIGN = { ">=": "≥", ">": ">", "<=": "≤", "<": "<", "==": "=" };
+// A plain condition (or "major development") that must hold together with others in an "all" group
+// is shown as one tag joined with " + ", e.g. "Use class: Hotel + Bedrooms ≥ 100", so it doesn't
+// read as if either part alone were enough. A combined tag answers the filter for each of its parts.
+function conditionTag(c) {
+  var label = fieldLabel(c.field);
+  if (c.value === true && !c.operator) return { key: c.field, text: label };
+  if (c.value === false && !c.operator) return { key: c.field, text: "Not: " + label };
+  if (typeof c.value === "number" || c.operator) return { key: c.field, text: label + " " + (OP_SIGN[c.operator] || "=") + " " + c.value };
+  return { key: c.field, text: label + ": " + tidy(c.value) };
+}
+function leafTag(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  var ks = Object.keys(x);
+  if (ks.length !== 1) return null;
+  if (ks[0] === "condition" && x.condition && x.condition.field) return conditionTag(x.condition);
+  if (ks[0] === "ref" && x.ref === "major-development") return { key: "major-development", text: "Major development" };
+  return null;
+}
+function tagKeys(t) { return t.keys || [t.key]; }
 function appliesTo(rule) {
   var tags = [], seen = {};
-  function add(key, text) { if (!seen[key + text]) { seen[key + text] = 1; tags.push({ key: key, text: text }); } }
+  function add(key, text, keys) { if (!seen[key + text]) { seen[key + text] = 1; tags.push(keys ? { key: key, text: text, keys: keys } : { key: key, text: text }); } }
   (function walk(x) {
     if (x === "discretionary") return add("discretionary", "Any site – council's discretion");
     if (Array.isArray(x)) return x.forEach(walk);
     if (!x || typeof x !== "object") return;
+    if (Array.isArray(x.all)) {
+      var glued = [], rest = [];
+      x.all.forEach(function (y) { var t = leafTag(y); if (t) glued.push(t); else rest.push(y); });
+      if (glued.length > 1) add(glued[0].key, glued.map(function (t) { return t.text; }).join(" + "), glued.map(function (t) { return t.key; }));
+      else rest = x.all;
+      rest.forEach(walk);
+      Object.keys(x).forEach(function (k) { if (k !== "all" && k !== "condition" && k !== "site" && k !== "application-type") walk(x[k]); });
+      return;
+    }
     if (x.always === true) add("always", "All applications");
     if (x.ref === "major-development") add("major-development", "Major development");
     if (x.site && x.site["in"]) x.site["in"].forEach(function (f) { add(f, fieldLabel(f)); });
-    if (x.condition && x.condition.field) {
-      var c = x.condition, label = fieldLabel(c.field);
-      if (c.value === true && !c.operator) add(c.field, label);
-      else if (c.value === false && !c.operator) add(c.field, "Not: " + label);
-      else if (typeof c.value === "number" || c.operator) add(c.field, label + " " + (OP_SIGN[c.operator] || "=") + " " + c.value);
-      else add(c.field, label + ": " + tidy(c.value));
-    }
+    if (x.condition && x.condition.field) { var t = conditionTag(x.condition); add(t.key, t.text); }
     Object.keys(x).forEach(function (k) { if (k !== "condition" && k !== "site" && k !== "application-type") walk(x[k]); });
   })(rule);
   // No condition at all (e.g. it depends only on the application type): it applies to all sites.
@@ -1124,7 +1146,7 @@ function renderTable(panel, council) {
       "required-if": d["required-if"] ? describe(d["required-if"]) : "", "must-include": (d["must-include"] || []).map(function (m) { return m.item; }).join("; "),
       policy: d.policy || "", "source-text": d["source-text"] || "", "source-url": d["source-url"] || "" } };
   }).filter(function (r) { return !S.statusFilter || REQ_CELLS.some(function (c) { return !isEmpty(cellValue(r.d, c)) && cellStatus(r.d, r.code, r.file, c).status === S.statusFilter; }); })
-    .filter(function (r) { return !S.tagFilter || appliesTo(r.d["required-if"]).some(function (t) { return t.key === S.tagFilter; }); });
+    .filter(function (r) { return !S.tagFilter || appliesTo(r.d["required-if"]).some(function (t) { return tagKeys(t).indexOf(S.tagFilter) >= 0; }); });
   var counts = {}; council.files.forEach(function (f) { REQ_CELLS.forEach(function (c) { if (!isEmpty(cellValue(f.data, c))) { var s = cellStatus(f.data, S.lpa, f.id, c).status; counts[s] = (counts[s] || 0) + 1; } }); });
   var html = councilPanel(council) + '<div class="toolbar"><div><h2 style="margin:0">Requirements</h2><p class="muted" style="margin:4px 0 0">' + council.files.length + " requirement files. Every cell is tinted by its review status" + (S.review ? "; tap a cell to mark it." : ".") + "</p></div>" + statusFilterHTML() + "</div>" + countsHTML(counts) +
     (S.tagFilter ? '<p class="filterbar">Showing requirements that apply to: <span class="chip-ans">' + esc(S.tagFilter === "always" ? "All applications" : S.tagFilter === "discretionary" ? "Any site – council's discretion" : S.tagFilter === "any-site" ? "All sites" : fieldLabel(S.tagFilter)) +
