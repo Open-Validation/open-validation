@@ -177,9 +177,11 @@ field-status:
   that level, and one `incorrect` cell shows the council as incorrect.
 - **Coverage:** a council is `not-covered` (grey on the map, whatever its status) until we
   have its requirements: that is, until its folder has at least one requirement file, or its
-  `validation-list.status` is `national-only` (we know it has no local list). Otherwise it
-  is `covered`. Councils outside England are always shown as not covered. Coverage is
-  worked out by scripts and stored in `lpa.csv`.
+  `validation-list.status` is `national-only` (we know it has no local list), or its list
+  (`current` or `outdated`) has been read in full (`audit.contents-checked: true`) and every
+  local item in it is recorded elsewhere, such as `data/unmapped-requirement.csv`. Otherwise
+  it is `covered`. Councils in Scotland and Northern Ireland are always shown as not covered.
+  Coverage is worked out by scripts and stored in `lpa.csv`.
 - Only scripts write `review-status`, `field-status` and hashes. People mark cells with
   `scripts/set_status.py` or the explorer's review mode; `check.py` fails if anything is out
   of date.

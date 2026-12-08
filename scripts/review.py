@@ -252,9 +252,12 @@ def folder_files(code):
 
 def coverage(lpa_data, requirement_count):
     """covered once we have at least one requirement file, or we know the
-    council has no local list (validation-list.status: national-only)."""
+    council has no local list (validation-list.status: national-only), or its
+    list has been read in full (audit.contents-checked) and every local item in
+    it is recorded elsewhere (for example in data/unmapped-requirement.csv)."""
     status = (lpa_data.get("validation-list") or {}).get("status")
-    return "covered" if requirement_count > 0 or status == "national-only" else "not-covered"
+    read_in_full = status in ("current", "outdated") and (lpa_data.get("audit") or {}).get("contents-checked") is True
+    return "covered" if requirement_count > 0 or status == "national-only" or read_in_full else "not-covered"
 
 
 def recompute_council(code, reset_stale=True, report=None):
