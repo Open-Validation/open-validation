@@ -45,7 +45,7 @@ These councils are done, but documents the list refers to weren't available. Sen
 | TOR | Only the matrix was available | the full guidance notes that go with the matrix |
 | NEW | Matrix only (Cloudflare) | the guidance notes ('Summary of what is required and when') and the per-type checklists |
 | ENPA | Separate document not in the pack | the Exmoor Biodiversity Trigger List (Sept 2026) |
-| CBF | Supporting documents not in the pack | the per-type checklists, the ecology/trees and sustainability checklists, the transport note, SuDS guidance, the parking SPD and the Design Guide (August 2023). The parking standards, transport note and Design Guide are on the council's SharePoint, which asks for a Microsoft sign-in |
+| CBF | Supporting documents not in the pack. The Design Guide (adopted 1 Aug 2023), Parking Standards SPD (v2, June 2025) and the September 2025 transport and travel plan guidance were found on 8 December 2026 (public links on the council's web pages; the links inside the Validation Guide go to the council's internal SharePoint and ask for a staff sign-in) and the transport and travel plan thresholds updated | the per-type checklists, the ecology/trees and sustainability checklists, and SuDS guidance |
 | SHO | Supporting documents not in the pack | the Information Checklist, the East Midlands air quality guidance and Lincolnshire's roads and SuDS guide |
 | GOS | Supporting documents not in the pack | Hampshire's biodiversity checklist templates, the nutrient neutrality page and the CIL form |
 | IOW | Supporting documents not in the pack | the nitrates position statement, SuDS SPD, self-build form and ground instability maps |
