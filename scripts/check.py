@@ -282,6 +282,7 @@ def main():
 
     check_evaluator_copies()
     check_index()
+    check_stats()
 
     if problems:
         print(f"check.py found {len(problems)} problem(s):\n")
@@ -322,6 +323,15 @@ def check_index():
         problem("data/local-planning-requirement.csv is out of date "
                 f"(lists missing files: {extra}; files not listed: {missing}). "
                 "Run: python scripts/build_from_workbook.py --lpa <CODE> or rebuild the index")
+
+
+def check_stats():
+    """data/requirement-stats.json (the explorer's statistics) must match the requirement files."""
+    import stats
+    if not stats.PATH.exists():
+        return
+    if stats.PATH.read_text(encoding="utf-8") != stats.render(stats.build_stats()):
+        problem("data/requirement-stats.json is out of date. Run: python scripts/stats.py")
 
 
 def summary(loaded, lpa_rows):

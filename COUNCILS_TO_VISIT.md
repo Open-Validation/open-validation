@@ -4,7 +4,7 @@ Some councils' websites block automated downloads (bot checks, firewalls or logi
 fetched by the helpers. Open each page in your browser, download the list (or use "Save as PDF" / copy the page
 text) and upload it in a Claude session. Once a council is done it is removed from this list.
 
-Updated 2026-12-08. **3 councils still to do**, **8 lists whose currency couldn't be settled**, **44 councils with missing supporting documents**, and **9 Welsh loose ends**.
+Updated 2026-12-08. **3 councils still to do**, **8 lists whose currency couldn't be settled**, **45 councils with missing supporting documents**, and **9 Welsh loose ends**.
 
 ## 1. Still to do
 
@@ -45,7 +45,7 @@ These councils are done, but documents the list refers to weren't available. Sen
 | TOR | Only the matrix was available | the full guidance notes that go with the matrix |
 | NEW | Matrix only (Cloudflare) | the guidance notes ('Summary of what is required and when') and the per-type checklists |
 | ENPA | Separate document not in the pack | the Exmoor Biodiversity Trigger List (Sept 2026) |
-| CBF | Supporting documents not in the pack | the per-type checklists, the ecology/trees and sustainability checklists, the transport note, SuDS guidance and the parking SPD |
+| CBF | Supporting documents not in the pack. The Design Guide (adopted 1 Aug 2023), Parking Standards SPD (v2, June 2025) and the September 2025 transport and travel plan guidance were found on 8 December 2026 (public links on the council's web pages; the links inside the Validation Guide go to the council's internal SharePoint and ask for a staff sign-in) and the transport and travel plan thresholds updated | the per-type checklists, the ecology/trees and sustainability checklists, and SuDS guidance |
 | SHO | Supporting documents not in the pack | the Information Checklist, the East Midlands air quality guidance and Lincolnshire's roads and SuDS guide |
 | GOS | Supporting documents not in the pack | Hampshire's biodiversity checklist templates, the nutrient neutrality page and the CIL form |
 | IOW | Supporting documents not in the pack | the nitrates position statement, SuDS SPD, self-build form and ground instability maps |
@@ -78,6 +78,7 @@ These councils are done, but documents the list refers to weren't available. Sen
 | LIC, NKE, WLI | The hand-check recorded exact file links only for Lincoln and the North Kesteven full list | the direct links to the North Kesteven householder, outline and listed building lists and all four West Lindsey lists |
 | WRT | Documents the August 2026 list refers to | DGN3, the Environmental Protection SPD and the Parking Standards SPD |
 | WOI, WSX | Documents the lists refer to | Woking: Climate Neutral Development Checklist and Climate Change SPD; West Sussex: Transport Assessment Methodology, Surface Water Drainage Proforma, Minerals and Waste Safeguarding Guidance |
+| GRY | All 21 application-type pages, the hub and the "Further guidance on validation requirements" page are done (8 December 2026). Two linked advice pages weren't saved | optional: "Additional information ... to avoid planning conditions" (https://www.great-yarmouth.gov.uk/article/12440), "Common reasons why applications are invalid" (https://www.great-yarmouth.gov.uk/article/12441), and article 8302 if it turns out to be part of the list |
 | MAI | The October 2026 checklist page was saved with its Part B sections (B1-B20) collapsed, so those items are known by title only | the checklist page saved again with every Part B section expanded |
 ## 4. Wales: things to check
 
@@ -87,12 +88,12 @@ the national lists only. These are the loose ends.
 
 | Council | Code | What to check | Page | What to send |
 |---|---|---|---|---|
-| Pembrokeshire County Council | PEM | The page mentions a council checklist, but no link follows it, so it's recorded as national-only | https://www.pembrokeshire.gov.uk/planning-applications/making-an-application | the checklist, if the page now links one (or the council's reply if you ask them) |
+| Pembrokeshire County Council | PEM | The page mentions a council checklist, but no link follows it (still the case on 8 December 2026), so it's recorded as national-only. An old 2010 full-application checklist exists (https://www.pembrokeshire.gov.uk/objview.asp?object_id=3085) but isn't linked from the page and only covers plans | https://www.pembrokeshire.gov.uk/planning-applications/making-an-application | the checklist, if the page now links one (or the council's reply if you ask them) |
 | City and County of Swansea | SWA | Cloudflare blocked downloads, so the page was read in a browser and summarised, not copied word for word | https://www.swansea.gov.uk/makingaplanningapplication | the page saved as PDF, to confirm there's still no local list |
 | Cardiff Council | CRF | As Swansea: browser summary, not word for word | https://www.cardiff.gov.uk/makingaplanningapplication | the page saved as PDF, to confirm there's still no local list |
 | Caerphilly County Borough Council | CAY | As Swansea: browser summary, not word for word. Its link goes to the old (2019) Welsh Government lists | https://www.caerphilly.gov.uk/make-a-planning-application | the page saved as PDF |
 | Carmarthenshire, Merthyr Tydfil | CMN, MTY | Their pages link the old (2019, version 2) Welsh Government lists, not version 3 (May 2025). No change to our data: both are national-only | https://www.carmarthenshire.gov.wales/council-services/planning/planning-application-guide/validation | nothing needed; worth telling the councils |
-| Ceredigion County Council | CGN | The links for checklists 19, 20 and 21 (fish tank, telecoms prior approval, hedgerow removal notice) open copies of the agricultural checklists 16-18 | https://www.ceredigion.gov.uk/resident/planning-building-control-and-sustainable-drainage-body-sab/planning-building-control/application-forms | the real checklists 19-21, and the adopted "Submission Guidance Notes" (only a 2013 consultation copy was found) |
+| Ceredigion County Council | CGN | The links for checklists 19, 20 and 21 (fish tank, telecoms prior approval, hedgerow removal notice) open copies of the agricultural checklists 16-18 (rechecked 8 December 2026: the links are now separate, but the PDFs are still headed 16, 17 and 18) | https://www.ceredigion.gov.uk/resident/planning-building-control-and-sustainable-drainage-body-sab/planning-building-control/application-forms | the real checklists 19-21, and the adopted "Submission Guidance Notes" (only a 2013 consultation copy was found) |
 | Gwynedd Council | GWN | Its one local item cites the SPG "Planning and the Welsh Language" (November 2009), which may have been replaced | https://www.gwynedd.llyw.cymru/en-gb/planning-building-control-and-listed-buildings/planning/submit-a-planning-application | the current Welsh language guidance the council uses |
 | Conwy County Borough Council | CWY | The 2016 list refers to documents that weren't in the pack | https://www.conwy.gov.uk/en/Resident/Planning-Building-Control-and-Conservation/Planning-Applications/Local-Validation-List-LVL.aspx | the Affordable Housing Viability Proforma and the SPGs it names (LDP5 Biodiversity, Parking Standards, Planning Obligations, LDP11 Landscape Sensitivity) |
 | Bannau Brycheiniog National Park Authority | BBNPA | The page links supporting guidance that wasn't in the pack | https://www.beacons-npa.gov.uk/wp-content/uploads/Validation-Requirements-updated-Nov-2018-2.docx | "Bat Survey Assessment for Householder Applications" and the heritage impact and pre-application consultation guidance it links |
@@ -110,4 +111,5 @@ the national lists only. These are the loose ends.
 | Tameside Metropolitan Borough Council | TAM | Done from the July 2025 guidance notes, a scanned PDF read by OCR; worth a human check of the quotes against the PDF | https://tameside.gov.uk/planning/consultation/fullplanningconsent |
 | North Somerset Council | NSM | Done from the list 'Adopted 12 December 2023' and marked outdated; the council's page says it was reviewed in December 2025. If the review re-adopted it, the status should be current | https://www.n-somerset.gov.uk/ |
 | Central Bedfordshire Council | CBF | Done from the Validation Guide v1.0 (Feb 2024), adopted after the Jul-Sep 2024 consultation on a date we couldn't find. If adopted on or after 7 Dec 2024, the status should be current | https://www.centralbedfordshire.gov.uk/planning-and-building/planning-application-checklists |
+| North East Derbyshire District Council | NED | Done from the March 2025 list and marked current, but adoption is unconfirmed: a hand-checker found it linked only from the consultation news item, which calls it the January 2025 consultation draft. If it was never adopted, the status needs revisiting | https://www.ne-derbyshire.gov.uk/planning-and-building-control/planning/planning-applications/making-a-planning-application |
 | Amber Valley Borough Council | AMB | The council no longer links the April 2012 list we hold, only per-type checklists from about 2011; worth checking which is current | https://www.ambervalley.gov.uk/ |

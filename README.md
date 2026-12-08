@@ -53,6 +53,7 @@ The rules for writing the files are in **[FORMAT.md](FORMAT.md)**.
 | `specification/planning-requirement/<CODE>/<id>.yaml` | One local requirement for that council |
 | `data/lpa.csv` | One row per council (code, ONS code, list, coverage, review status...) |
 | `data/local-planning-requirement.csv` | Flat index: council × requirement × application type |
+| `data/requirement-stats.json` | Counts per council and application type for the map's statistics view (built by `scripts/stats.py` with the index) |
 | `data/unmapped-requirement.csv` | Local items with no MHCLG id yet |
 | `data/new-field.csv` | Fields and values we introduced |
 | `data/other-planning-authority.csv` | Development corporations: separate planning authorities inside or next to councils, and which councils they border (built by `build_map.py`; the explorer shows them as notes) |
